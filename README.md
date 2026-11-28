@@ -142,5 +142,4 @@ Firebase & App Check initialization: `src/lib/firebase.ts`.
 
 - **Built during submission period**: Created from scratch between November 28 and November 30, 2026 for `#BuildHybridAI`.
 - **Pre-existing code**: None; only standard open-source npm packages (`react`, `firebase`, `lucide-react`, `@fontsource/plus-jakarta-sans`, `vite`, `vitest`, `eslint`, `typescript`).
-- **AI coding assistants used**: Built with **Google Antigravity** under MAminezzz's direction and review.
 - **License**: [Apache-2.0](LICENSE).
