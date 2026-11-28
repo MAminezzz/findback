@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Flag, Lock, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { Flag, GitCompare, Lock, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import {
   createReport,
@@ -288,6 +288,12 @@ export function ItemDetailPage() {
                   <Flag size={15} aria-hidden="true" />
                   Report Post
                 </button>
+              )}
+              {item.status === 'active' && (
+                <Link to={`/matches?itemId=${item.id}`} className="btn btn-secondary">
+                  <GitCompare size={15} aria-hidden="true" />
+                  Find AI Matches
+                </Link>
               )}
             </div>
           </>
