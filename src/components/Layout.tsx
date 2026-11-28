@@ -1,7 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Compass, LogIn, LogOut, WifiOff } from 'lucide-react';
+import {
+  ClipboardList,
+  GitCompare,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  PlusCircle,
+  Search,
+  WifiOff,
+} from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
+import { FindBackLogo } from './FindBackLogo';
+import { ToastBanner } from './ui';
 
 interface LayoutProps {
   children: ReactNode;
@@ -16,7 +27,15 @@ const navItems = [
   { to: '/claims', label: 'Claims' },
   { to: '/chats', label: 'Chats' },
   { to: '/diagnostics', label: 'AI Diagnostics' },
-  { to: '/privacy', label: 'Privacy & Safety' },
+  { to: '/privacy', label: 'Privacy' },
+];
+
+const mobileTabs = [
+  { to: '/browse', label: 'Browse', icon: Search },
+  { to: '/post', label: 'Post', icon: PlusCircle },
+  { to: '/matches', label: 'Matches', icon: GitCompare },
+  { to: '/claims', label: 'Claims', icon: ClipboardList },
+  { to: '/chats', label: 'Chats', icon: MessageSquare },
 ];
 
 export function Layout({ children }: LayoutProps) {
@@ -37,6 +56,8 @@ export function Layout({ children }: LayoutProps) {
     };
   }, []);
 
+  const userInitial = (user?.displayName || 'S').trim().charAt(0).toUpperCase();
+
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
@@ -46,7 +67,7 @@ export function Layout({ children }: LayoutProps) {
       <header className="topbar">
         <div className="topbar-inner">
           <NavLink to="/" className="brand">
-            <Compass size={22} aria-hidden="true" />
+            <FindBackLogo size={30} />
             <span>FindBack</span>
           </NavLink>
 
@@ -69,8 +90,27 @@ export function Layout({ children }: LayoutProps) {
             {loading ? (
               <span className="muted">Checking session...</span>
             ) : user ? (
-              <div className="row">
-                <span className="badge badge-device">
+              <div className="row" style={{ gap: '8px' }}>
+                <span
+                  className="badge badge-device"
+                  title="Signed-in campus account"
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '999px',
+                      background: 'var(--primary)',
+                      color: '#fff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.75rem',
+                    }}
+                  >
+                    {userInitial}
+                  </span>
                   {user.displayName || 'Student'}
                 </span>
                 <button
@@ -98,35 +138,48 @@ export function Layout({ children }: LayoutProps) {
 
       <main id="main-content" className="main-container">
         {!online && (
-          <div className="alert alert-warn row" style={{ marginBottom: '1rem' }}>
-            <WifiOff size={18} aria-hidden="true" />
-            <span>
-              You are offline. Firestore sync and cloud AI require a connection;
-              on-device Gemini Nano features work locally when cached.
-            </span>
+          <div style={{ marginBottom: '1rem' }}>
+            <ToastBanner tone="warn">
+              <WifiOff size={18} aria-hidden="true" />
+              <span>
+                You are offline. Firestore sync and cloud AI require a connection;
+                on-device Gemini Nano features work locally when cached.
+              </span>
+            </ToastBanner>
           </div>
         )}
         {authError && (
-          <div
-            className="alert alert-danger row"
-            style={{ marginBottom: '1rem', justifyContent: 'space-between' }}
-          >
-            <span>{authError}</span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={clearAuthError}
-            >
-              Dismiss
-            </button>
+          <div style={{ marginBottom: '1rem' }}>
+            <ToastBanner tone="danger" onDismiss={clearAuthError}>
+              <span>{authError}</span>
+            </ToastBanner>
           </div>
         )}
         {children}
       </main>
 
+      <nav className="mobile-tabbar" aria-label="Mobile quick navigation">
+        {mobileTabs.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className={({ isActive }) =>
+                isActive ? 'mobile-tab active' : 'mobile-tab'
+              }
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{tab.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
       <footer className="footer">
-        FindBack — Campus Lost &amp; Found &middot; Apache-2.0 Open Source &middot;
-        Firebase AI Logic Hybrid Inference
+        FindBack &middot; Campus Lost &amp; Found &middot;{' '}
+        <NavLink to="/diagnostics">AI Diagnostics</NavLink> &middot;{' '}
+        <NavLink to="/privacy">Privacy &amp; Safety</NavLink> &middot; Apache-2.0
       </footer>
     </div>
   );

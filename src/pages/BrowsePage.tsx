@@ -11,6 +11,7 @@ import {
 } from '../lib/searchFilter';
 import { ItemCard } from '../components/ItemCard';
 import { InferenceBadge } from '../components/InferenceBadge';
+import { EmptyState, SkeletonCard } from '../components/ui';
 import type { Item, ItemCategory, ItemStatus, ItemType } from '../types/models';
 
 const CATEGORIES: Array<ItemCategory | 'all'> = [
@@ -192,108 +193,106 @@ export function BrowsePage() {
         )}
         {aiError && <div className="alert alert-warn">{aiError}</div>}
 
-        <div className="grid-2">
-          <div className="row">
-            <div className="field" style={{ flex: 1, minWidth: '120px' }}>
-              <label htmlFor="filter-type">Type</label>
-              <select
-                id="filter-type"
-                className="select"
-                value={filters.type}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    type: e.target.value as ItemType | 'all',
-                  }))
-                }
-              >
-                <option value="all">All</option>
-                <option value="lost">Lost</option>
-                <option value="found">Found</option>
-              </select>
-            </div>
-
-            <div className="field" style={{ flex: 1, minWidth: '140px' }}>
-              <label htmlFor="filter-category">Category</label>
-              <select
-                id="filter-category"
-                className="select"
-                value={filters.category}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    category: e.target.value as ItemCategory | 'all',
-                  }))
-                }
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field" style={{ flex: 1, minWidth: '120px' }}>
-              <label htmlFor="filter-status">Status</label>
-              <select
-                id="filter-status"
-                className="select"
-                value={filters.status}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    status: e.target.value as ItemStatus | 'all',
-                  }))
-                }
-              >
-                <option value="active">Active only</option>
-                <option value="returned">Returned</option>
-                <option value="all">All</option>
-              </select>
-            </div>
+        <div className="grid-3">
+          <div className="field">
+            <label htmlFor="filter-type">Type</label>
+            <select
+              id="filter-type"
+              className="select"
+              value={filters.type}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  type: e.target.value as ItemType | 'all',
+                }))
+              }
+            >
+              <option value="all">All</option>
+              <option value="lost">Lost</option>
+              <option value="found">Found</option>
+            </select>
           </div>
 
-          <div className="row">
-            <div className="field" style={{ flex: 1, minWidth: '110px' }}>
-              <label htmlFor="filter-color">Color</label>
-              <input
-                id="filter-color"
-                className="input"
-                placeholder="e.g. black"
-                value={filters.color}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, color: e.target.value }))
-                }
-              />
-            </div>
-            <div className="field" style={{ flex: 1, minWidth: '130px' }}>
-              <label htmlFor="filter-area">Campus Area</label>
-              <input
-                id="filter-area"
-                className="input"
-                placeholder="e.g. Library"
-                value={filters.campusArea}
-                onChange={(e) =>
-                  setFilters((prev) => ({
-                    ...prev,
-                    campusArea: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className="field" style={{ flex: 1, minWidth: '130px' }}>
-              <label htmlFor="filter-date-from">From Date</label>
-              <input
-                id="filter-date-from"
-                type="date"
-                className="input"
-                value={filters.dateFrom}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
-                }
-              />
-            </div>
+          <div className="field">
+            <label htmlFor="filter-category">Category</label>
+            <select
+              id="filter-category"
+              className="select"
+              value={filters.category}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  category: e.target.value as ItemCategory | 'all',
+                }))
+              }
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label htmlFor="filter-status">Status</label>
+            <select
+              id="filter-status"
+              className="select"
+              value={filters.status}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  status: e.target.value as ItemStatus | 'all',
+                }))
+              }
+            >
+              <option value="active">Active only</option>
+              <option value="returned">Returned</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid-3">
+          <div className="field">
+            <label htmlFor="filter-color">Color</label>
+            <input
+              id="filter-color"
+              className="input"
+              placeholder="e.g. black"
+              value={filters.color}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, color: e.target.value }))
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="filter-area">Campus Area</label>
+            <input
+              id="filter-area"
+              className="input"
+              placeholder="e.g. Library"
+              value={filters.campusArea}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  campusArea: e.target.value,
+                }))
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="filter-date-from">From Date</label>
+            <input
+              id="filter-date-from"
+              type="date"
+              className="input"
+              value={filters.dateFrom}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, dateFrom: e.target.value }))
+              }
+            />
           </div>
         </div>
       </form>
@@ -307,19 +306,24 @@ export function BrowsePage() {
         </div>
       )}
 
-      {loading && <div className="card muted">Loading campus items...</div>}
+      {loading && (
+        <div className="grid-2">
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      )}
 
       {!loading && !loadError && filteredItems.length === 0 && (
-        <div className="card stack">
-          <div className="row">
-            <Search size={18} aria-hidden="true" />
-            <strong>No matching items found</strong>
-          </div>
-          <p className="muted" style={{ margin: 0 }}>
-            Try widening your filters or post a lost/found report so others can
-            match with you.
-          </p>
-        </div>
+        <EmptyState
+          icon={<Search size={22} aria-hidden="true" />}
+          title="No matching items found"
+          description="Try widening your filters or post a lost/found report so campus members can match with you."
+          action={
+            <Link to="/post" className="btn">
+              Post Lost / Found Item
+            </Link>
+          }
+        />
       )}
 
       <div className="grid-2">
