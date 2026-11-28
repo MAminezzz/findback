@@ -14,7 +14,7 @@ Last updated: 2026-11-29 (local build & emulator checks)
 | Phase 4 | Browse, classic filters, NL search, match ranking | Done (code + unit tests) | `searchFilter.test.ts` (2/2), `lint`, `typecheck`, `vite build` pass |
 | Phase 5 | Claims on FOUND items, real-time chat, scam shield, block/report/return | Done (code + rules tests) | Covered by `tests/firestore.rules.test.ts` (6/6) and `vite build` |
 | Phase 6 | Design system, `@fontsource`, dark mode, mobile nav, a11y, Privacy page | Done | Checked `360px`, `768px`, `1280px` via headless Chrome CDP (0 overflow), screenshots in `docs/screenshots/` |
-| Phase 7 | README, Devpost submission, video script, Mouad guide & issues | In progress | — |
+| Phase 7 | README, Devpost submission, video script, Mouad guide & issues | Done | `README.md`, `DEVPOST.md`, `MOUAD_GUIDE.md`, and Mouad's GitHub issues + starter branches created |
 
 ## What Still Needs Human / Console Steps
 1. Enable **Cloud Firestore API** and create `(default)` database in `findback-campus-2026`, then deploy `firestore.rules` and `firestore.indexes.json`.
