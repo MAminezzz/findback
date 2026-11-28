@@ -219,7 +219,7 @@ export function ChatsPage() {
           claim on a found item.
         </div>
       ) : (
-        <div className="grid-2" style={{ gridTemplateColumns: 'minmax(220px, 300px) 1fr' }}>
+        <div className="chat-layout">
           <aside className="card stack" style={{ alignSelf: 'start' }}>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Conversations</h2>
             {chats.map((chat) => (

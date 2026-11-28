@@ -1,44 +1,68 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { Layout } from './components/Layout';
-import { BrowsePage } from './pages/BrowsePage';
-import { ChatsPage } from './pages/ChatsPage';
-import { ClaimsPage } from './pages/ClaimsPage';
-import { DiagnosticsPage } from './pages/DiagnosticsPage';
-import { ItemDetailPage } from './pages/ItemDetailPage';
-import { LandingPage } from './pages/LandingPage';
-import { MatchesPage } from './pages/MatchesPage';
-import { MyPostsPage } from './pages/MyPostsPage';
-import { PostItemPage } from './pages/PostItemPage';
+import { SkeletonCard } from './components/ui';
 
-function ComingSoonPage({ title }: { title: string }) {
-  return (
-    <section className="card stack">
-      <h1 style={{ margin: 0, fontSize: '1.4rem' }}>{title}</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        This module is being built in the next feature branch.
-      </p>
-    </section>
-  );
-}
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+);
+const BrowsePage = lazy(() =>
+  import('./pages/BrowsePage').then((m) => ({ default: m.BrowsePage })),
+);
+const PostItemPage = lazy(() =>
+  import('./pages/PostItemPage').then((m) => ({ default: m.PostItemPage })),
+);
+const ItemDetailPage = lazy(() =>
+  import('./pages/ItemDetailPage').then((m) => ({ default: m.ItemDetailPage })),
+);
+const MatchesPage = lazy(() =>
+  import('./pages/MatchesPage').then((m) => ({ default: m.MatchesPage })),
+);
+const MyPostsPage = lazy(() =>
+  import('./pages/MyPostsPage').then((m) => ({ default: m.MyPostsPage })),
+);
+const ClaimsPage = lazy(() =>
+  import('./pages/ClaimsPage').then((m) => ({ default: m.ClaimsPage })),
+);
+const ChatsPage = lazy(() =>
+  import('./pages/ChatsPage').then((m) => ({ default: m.ChatsPage })),
+);
+const DiagnosticsPage = lazy(() =>
+  import('./pages/DiagnosticsPage').then((m) => ({ default: m.DiagnosticsPage })),
+);
+const PrivacySafetyPage = lazy(() =>
+  import('./pages/PrivacySafetyPage').then((m) => ({
+    default: m.PrivacySafetyPage,
+  })),
+);
 
 export function App() {
   return (
     <AuthProvider>
       <HashRouter>
         <Layout>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/browse" element={<BrowsePage />} />
-            <Route path="/post" element={<PostItemPage />} />
-            <Route path="/items/:id" element={<ItemDetailPage />} />
-            <Route path="/matches" element={<MatchesPage />} />
-            <Route path="/my-posts" element={<MyPostsPage />} />
-            <Route path="/claims" element={<ClaimsPage />} />
-            <Route path="/chats" element={<ChatsPage />} />
-            <Route path="/diagnostics" element={<DiagnosticsPage />} />
-            <Route path="/privacy" element={<ComingSoonPage title="Privacy & Safety" />} />
-          </Routes>
+          <Suspense
+            fallback={
+              <div className="grid-2" aria-label="Loading page">
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/browse" element={<BrowsePage />} />
+              <Route path="/post" element={<PostItemPage />} />
+              <Route path="/items/:id" element={<ItemDetailPage />} />
+              <Route path="/matches" element={<MatchesPage />} />
+              <Route path="/my-posts" element={<MyPostsPage />} />
+              <Route path="/claims" element={<ClaimsPage />} />
+              <Route path="/chats" element={<ChatsPage />} />
+              <Route path="/diagnostics" element={<DiagnosticsPage />} />
+              <Route path="/privacy" element={<PrivacySafetyPage />} />
+            </Routes>
+          </Suspense>
         </Layout>
       </HashRouter>
     </AuthProvider>
