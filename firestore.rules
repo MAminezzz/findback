@@ -1,0 +1,301 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function validCategory(cat) {
+      return cat in [
+        'electronics',
+        'keys',
+        'bags',
+        'clothing',
+        'books',
+        'accessories',
+        'sports',
+        'other'
+      ];
+    }
+
+    function validThumbnail(data) {
+      return !('thumbnailDataUrl' in data) ||
+        (
+          data.thumbnailDataUrl is string &&
+          data.thumbnailDataUrl.size() <= 350000 &&
+          (
+            data.thumbnailDataUrl.matches('^data:image/jpeg;base64,.*') ||
+            data.thumbnailDataUrl.matches('^data:image/png;base64,.*')
+          )
+        );
+    }
+
+    function validItemPayload(data) {
+      return data.ownerUid is string &&
+        data.ownerName is string &&
+        data.ownerName.size() >= 1 &&
+        data.ownerName.size() <= 80 &&
+        data.type in ['lost', 'found'] &&
+        data.title is string &&
+        data.title.size() >= 3 &&
+        data.title.size() <= 120 &&
+        validCategory(data.category) &&
+        data.color is string &&
+        data.color.size() >= 1 &&
+        data.color.size() <= 40 &&
+        data.description is string &&
+        data.description.size() >= 5 &&
+        data.description.size() <= 1500 &&
+        data.campusArea is string &&
+        data.campusArea.size() >= 2 &&
+        data.campusArea.size() <= 100 &&
+        data.date is string &&
+        data.date.size() == 10 &&
+        data.status in ['active', 'returned'] &&
+        data.questions is list &&
+        data.questions.size() <= 5 &&
+        data.createdAt is int &&
+        data.updatedAt is int &&
+        validThumbnail(data);
+    }
+
+    match /items/{itemId} {
+      allow read: if true;
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'ownerUid', 'ownerName', 'type', 'title', 'category',
+          'color', 'description', 'campusArea', 'date', 'status',
+          'questions', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'type', 'title', 'category',
+          'color', 'description', 'campusArea', 'date', 'status',
+          'questions', 'thumbnailDataUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.status == 'active' &&
+        validItemPayload(request.resource.data);
+
+      allow update: if isSignedIn() &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.keys().hasAll([
+          'ownerUid', 'ownerName', 'type', 'title', 'category',
+          'color', 'description', 'campusArea', 'date', 'status',
+          'questions', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'type', 'title', 'category',
+          'color', 'description', 'campusArea', 'date', 'status',
+          'questions', 'thumbnailDataUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.type == resource.data.type &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (
+          resource.data.status == 'active' ||
+          request.resource.data.status == 'returned'
+        ) &&
+        validItemPayload(request.resource.data);
+
+      allow delete: if isSignedIn() &&
+        resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /itemSecrets/{itemId} {
+      allow read: if isSignedIn() &&
+        resource.data.ownerUid == request.auth.uid;
+
+      allow create, update: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'itemId', 'ownerUid', 'expectedDetails', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'itemId', 'ownerUid', 'expectedDetails', 'updatedAt'
+        ]) &&
+        request.resource.data.itemId == itemId &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.expectedDetails is string &&
+        request.resource.data.expectedDetails.size() <= 2000 &&
+        request.resource.data.updatedAt is int &&
+        existsAfter(/databases/$(database)/documents/items/$(itemId)) &&
+        getAfter(/databases/$(database)/documents/items/$(itemId)).data.ownerUid == request.auth.uid;
+
+      allow delete: if isSignedIn() &&
+        resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /claims/{claimId} {
+      allow read: if isSignedIn() &&
+        (
+          resource.data.claimantUid == request.auth.uid ||
+          resource.data.finderUid == request.auth.uid
+        );
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'itemId', 'itemTitle', 'claimantUid', 'claimantName',
+          'finderUid', 'answers', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'itemId', 'itemTitle', 'claimantUid', 'claimantName',
+          'finderUid', 'answers', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        claimId == (request.resource.data.itemId + '_' + request.auth.uid) &&
+        request.resource.data.claimantUid == request.auth.uid &&
+        request.resource.data.finderUid != request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.itemTitle is string &&
+        request.resource.data.itemTitle.size() >= 1 &&
+        request.resource.data.itemTitle.size() <= 120 &&
+        request.resource.data.claimantName is string &&
+        request.resource.data.claimantName.size() >= 1 &&
+        request.resource.data.claimantName.size() <= 80 &&
+        request.resource.data.answers is list &&
+        request.resource.data.answers.size() <= 5 &&
+        request.resource.data.createdAt is int &&
+        request.resource.data.updatedAt is int &&
+        exists(/databases/$(database)/documents/items/$(request.resource.data.itemId)) &&
+        get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.type == 'found' &&
+        get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.status == 'active' &&
+        get(/databases/$(database)/documents/items/$(request.resource.data.itemId)).data.ownerUid == request.resource.data.finderUid;
+
+      allow update: if isSignedIn() &&
+        resource.data.finderUid == request.auth.uid &&
+        request.resource.data.keys().hasAll([
+          'itemId', 'itemTitle', 'claimantUid', 'claimantName',
+          'finderUid', 'answers', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'itemId', 'itemTitle', 'claimantUid', 'claimantName',
+          'finderUid', 'answers', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.itemId == resource.data.itemId &&
+        request.resource.data.itemTitle == resource.data.itemTitle &&
+        request.resource.data.claimantUid == resource.data.claimantUid &&
+        request.resource.data.claimantName == resource.data.claimantName &&
+        request.resource.data.finderUid == resource.data.finderUid &&
+        request.resource.data.answers == resource.data.answers &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        resource.data.status == 'pending' &&
+        (
+          request.resource.data.status == 'accepted' ||
+          request.resource.data.status == 'rejected'
+        ) &&
+        request.resource.data.updatedAt is int;
+
+      allow delete: if false;
+    }
+
+    match /chats/{claimId} {
+      allow read: if isSignedIn() &&
+        request.auth.uid in resource.data.participants;
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'claimId', 'itemId', 'itemTitle', 'participants',
+          'finderUid', 'claimantUid', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'claimId', 'itemId', 'itemTitle', 'participants',
+          'finderUid', 'claimantUid', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.claimId == claimId &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.participants is list &&
+        request.resource.data.participants.size() == 2 &&
+        request.resource.data.finderUid in request.resource.data.participants &&
+        request.resource.data.claimantUid in request.resource.data.participants &&
+        request.resource.data.finderUid != request.resource.data.claimantUid &&
+        request.auth.uid == request.resource.data.finderUid &&
+        request.resource.data.createdAt is int &&
+        request.resource.data.updatedAt is int &&
+        existsAfter(/databases/$(database)/documents/claims/$(claimId)) &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.status == 'accepted' &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.finderUid == request.resource.data.finderUid &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.claimantUid == request.resource.data.claimantUid &&
+        getAfter(/databases/$(database)/documents/claims/$(claimId)).data.itemId == request.resource.data.itemId;
+
+      allow update: if isSignedIn() &&
+        request.auth.uid in resource.data.participants &&
+        request.resource.data.keys().hasAll([
+          'claimId', 'itemId', 'itemTitle', 'participants',
+          'finderUid', 'claimantUid', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'claimId', 'itemId', 'itemTitle', 'participants',
+          'finderUid', 'claimantUid', 'status', 'blockedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.claimId == resource.data.claimId &&
+        request.resource.data.itemId == resource.data.itemId &&
+        request.resource.data.itemTitle == resource.data.itemTitle &&
+        request.resource.data.participants == resource.data.participants &&
+        request.resource.data.finderUid == resource.data.finderUid &&
+        request.resource.data.claimantUid == resource.data.claimantUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt is int &&
+        resource.data.status == 'open' &&
+        (
+          (
+            request.resource.data.status == 'blocked' &&
+            request.resource.data.blockedBy == request.auth.uid
+          ) ||
+          (
+            request.resource.data.status == 'closed' &&
+            request.auth.uid == resource.data.finderUid
+          )
+        );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() &&
+          exists(/databases/$(database)/documents/chats/$(claimId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(claimId)).data.participants;
+
+        allow create: if isSignedIn() &&
+          exists(/databases/$(database)/documents/chats/$(claimId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(claimId)).data.participants &&
+          get(/databases/$(database)/documents/chats/$(claimId)).data.status == 'open' &&
+          request.resource.data.keys().hasAll(['senderUid', 'text', 'createdAt']) &&
+          request.resource.data.keys().hasOnly(['senderUid', 'text', 'createdAt']) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() >= 1 &&
+          request.resource.data.text.size() <= 1000 &&
+          request.resource.data.createdAt is int;
+
+        allow update, delete: if false;
+      }
+    }
+
+    match /reports/{reportId} {
+      allow read: if false;
+
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasAll([
+          'reporterUid', 'targetType', 'targetId', 'reason', 'createdAt'
+        ]) &&
+        request.resource.data.keys().hasOnly([
+          'reporterUid', 'targetType', 'targetId', 'reason', 'createdAt'
+        ]) &&
+        request.resource.data.reporterUid == request.auth.uid &&
+        request.resource.data.targetType in ['item', 'chat'] &&
+        request.resource.data.targetId is string &&
+        request.resource.data.targetId.size() >= 1 &&
+        request.resource.data.targetId.size() <= 200 &&
+        request.resource.data.reason is string &&
+        request.resource.data.reason.size() >= 5 &&
+        request.resource.data.reason.size() <= 500 &&
+        request.resource.data.createdAt is int;
+
+      allow update, delete: if false;
+    }
+  }
+}
