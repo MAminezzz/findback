@@ -2,6 +2,8 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { Layout } from './components/Layout';
 import { BrowsePage } from './pages/BrowsePage';
+import { ChatsPage } from './pages/ChatsPage';
+import { ClaimsPage } from './pages/ClaimsPage';
 import { DiagnosticsPage } from './pages/DiagnosticsPage';
 import { ItemDetailPage } from './pages/ItemDetailPage';
 import { LandingPage } from './pages/LandingPage';
@@ -32,8 +34,8 @@ export function App() {
             <Route path="/items/:id" element={<ItemDetailPage />} />
             <Route path="/matches" element={<MatchesPage />} />
             <Route path="/my-posts" element={<MyPostsPage />} />
-            <Route path="/claims" element={<ComingSoonPage title="Claims" />} />
-            <Route path="/chats" element={<ComingSoonPage title="Chats" />} />
+            <Route path="/claims" element={<ClaimsPage />} />
+            <Route path="/chats" element={<ChatsPage />} />
             <Route path="/diagnostics" element={<DiagnosticsPage />} />
             <Route path="/privacy" element={<ComingSoonPage title="Privacy & Safety" />} />
           </Routes>

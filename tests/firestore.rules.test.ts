@@ -320,6 +320,77 @@ describe('FindBack Firestore Security Rules', () => {
     );
   });
 
+  it('prevents reverting returned items to active and blocks messages on closed chats', async () => {
+    const finderDb = testEnv.authenticatedContext(FINDER_UID).firestore();
+    const claimantDb = testEnv.authenticatedContext(CLAIMANT_UID).firestore();
+    const claimId = `found2_${CLAIMANT_UID}`;
+
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'items/found2'), sampleFoundItem(FINDER_UID));
+      await setDoc(doc(db, `claims/${claimId}`), {
+        itemId: 'found2',
+        itemTitle: 'Black Wireless Earbuds Case',
+        claimantUid: CLAIMANT_UID,
+        claimantName: 'Mouad',
+        finderUid: FINDER_UID,
+        answers: ['Green star'],
+        status: 'accepted',
+        createdAt: 1764370000000,
+        updatedAt: 1764370001000,
+      });
+      await setDoc(doc(db, `chats/${claimId}`), {
+        claimId,
+        itemId: 'found2',
+        itemTitle: 'Black Wireless Earbuds Case',
+        participants: [FINDER_UID, CLAIMANT_UID],
+        finderUid: FINDER_UID,
+        claimantUid: CLAIMANT_UID,
+        status: 'open',
+        createdAt: 1764370001000,
+        updatedAt: 1764370001000,
+      });
+    });
+
+    // Finder closes chat and marks item returned
+    await assertSucceeds(
+      updateDoc(doc(finderDb, `chats/${claimId}`), {
+        status: 'closed',
+        updatedAt: 1764370002000,
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(finderDb, 'items/found2'), {
+        status: 'returned',
+        updatedAt: 1764370002000,
+      }),
+    );
+
+    // Returned item cannot be reverted to active
+    await assertFails(
+      updateDoc(doc(finderDb, 'items/found2'), {
+        status: 'active',
+        updatedAt: 1764370003000,
+      }),
+    );
+
+    // Closed chat rejects messages from both participants
+    await assertFails(
+      setDoc(doc(claimantDb, `chats/${claimId}/messages/m_closed_1`), {
+        senderUid: CLAIMANT_UID,
+        text: 'Hello after close',
+        createdAt: 1764370003000,
+      }),
+    );
+    await assertFails(
+      setDoc(doc(finderDb, `chats/${claimId}/messages/m_closed_2`), {
+        senderUid: FINDER_UID,
+        text: 'Reply after close',
+        createdAt: 1764370003000,
+      }),
+    );
+  });
+
   it('allows create-only reports for signed-in users and denies reads/updates', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     const claimantDb = testEnv.authenticatedContext(CLAIMANT_UID).firestore();
