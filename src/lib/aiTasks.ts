@@ -138,13 +138,22 @@ export function formatAIError(err: unknown): string {
   if (lower.includes('quota') || lower.includes('429') || lower.includes('resource-exhausted')) {
     return 'The helper is busy right now. Please try again in a moment or use the manual option.';
   }
-  if (lower.includes('api_not_enabled') || lower.includes('unavailable') || lower.includes('not supported') || lower.includes('firebase is not configured')) {
-    return 'Automatic check is not available on this device. You can use the manual option below.';
+  if (
+    lower.includes('api_not_enabled') ||
+    lower.includes('unavailable') ||
+    lower.includes('not supported') ||
+    lower.includes('firebase is not configured') ||
+    lower.includes('app check') ||
+    lower.includes('unauthenticated') ||
+    lower.includes('401') ||
+    lower.includes('403')
+  ) {
+    return 'Automatic helper is not available right now. You can use the manual option below.';
   }
   if (lower.includes('consent')) {
     return 'Please check the box to allow cloud help for Arabic or Darija searches.';
   }
-  return 'Something went wrong. Please try again.';
+  return 'Could not run the smart helper right now. Please try again or search manually.';
 }
 
 function getHybridModel(params: {

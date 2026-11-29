@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SEARCH_FILTERS, filterItems } from './searchFilter';
+import {
+  DEFAULT_SEARCH_FILTERS,
+  filterItems,
+  parseBasicSearchIntent,
+} from './searchFilter';
 import type { Item } from '../types/models';
 
 const sampleItems: Item[] = [
@@ -59,5 +63,13 @@ describe('filterItems', () => {
       dateTo: '2026-11-28',
     });
     expect(byKeywords.map((i) => i.id)).toEqual(['1']);
+  });
+
+  it('extracts color, category, and keywords in parseBasicSearchIntent fallback', () => {
+    const intent = parseBasicSearchIntent('I lost black accessory bracelet');
+    expect(intent.color).toBe('black');
+    expect(intent.category).toBe('accessories');
+    expect(intent.keywords).toContain('bracelet');
+    expect(intent.keywords).not.toContain('lost');
   });
 });

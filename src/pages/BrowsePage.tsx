@@ -8,6 +8,7 @@ import { toFriendlyError } from '../lib/errors';
 import {
   DEFAULT_SEARCH_FILTERS,
   filterItems,
+  parseBasicSearchIntent,
   type ItemSearchFilters,
 } from '../lib/searchFilter';
 import { ItemCard } from '../components/ItemCard';
@@ -101,6 +102,7 @@ export function BrowsePage() {
     if (!queryText) return;
 
     setAiLoading(true);
+    setAiRan(false);
     try {
       const intent = await parseNaturalLanguageSearch(queryText, {
         arabicOrDarijaConsent: arabicConsent,
@@ -116,7 +118,23 @@ export function BrowsePage() {
       setAiSource(intent.inferenceSource);
       setAiRan(true);
     } catch (err) {
-      setAiError(formatAIError(err));
+      if (err instanceof Error && err.message === 'consent_required') {
+        setAiError(formatAIError(err));
+      } else {
+        if (import.meta.env.DEV) {
+          console.error(err);
+        }
+        const basic = parseBasicSearchIntent(queryText);
+        setFilters((prev) => ({
+          ...prev,
+          keywords: basic.keywords,
+          category: basic.category ?? prev.category,
+          color: basic.color ?? prev.color,
+        }));
+        setAiError(
+          'Smart search helper is unavailable right now — showing matching keyword results instead.',
+        );
+      }
     } finally {
       setAiLoading(false);
     }
@@ -207,7 +225,7 @@ export function BrowsePage() {
           ))}
         </div>
 
-        <label className="row" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
+        <label className="checkbox-row" style={{ fontSize: '0.9rem' }}>
           <input
             type="checkbox"
             checked={arabicConsent}
@@ -226,7 +244,17 @@ export function BrowsePage() {
             )}
           </div>
         )}
-        {aiError && <div className="alert alert-warn">{aiError}</div>}
+        {aiError && (
+          <div
+            className={
+              aiError.includes('Arabic or Darija')
+                ? 'alert alert-warn'
+                : 'alert alert-info'
+            }
+          >
+            {aiError}
+          </div>
+        )}
 
         <div className="grid-3">
           <div className="field">
