@@ -3,11 +3,14 @@ import { InferenceMode, InferenceSource } from 'firebase/ai';
 import {
   Activity,
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   Cpu,
   Download,
   Image as ImageIcon,
   RefreshCw,
+  Terminal,
 } from 'lucide-react';
 import {
   checkOnDeviceAvailability,
@@ -26,6 +29,29 @@ interface RunResult {
   modeUsed: InferenceMode;
 }
 
+const CHROME_FLAGS = [
+  {
+    label: 'On-device model bypass',
+    url: 'chrome://flags/#optimization-guide-on-device-model',
+    value: 'Enabled BypassPerfRequirement',
+  },
+  {
+    label: 'Prompt API for Gemini Nano',
+    url: 'chrome://flags/#prompt-api-for-gemini-nano',
+    value: 'Enabled',
+  },
+  {
+    label: 'Multimodal image input',
+    url: 'chrome://flags/#prompt-api-for-gemini-nano-multimodal-input',
+    value: 'Enabled',
+  },
+  {
+    label: 'On-device internals status',
+    url: 'chrome://on-device-internals',
+    value: 'Check model download',
+  },
+];
+
 function createSyntheticTestImageDataUrl(): {
   dataUrl: string;
   base64: string;
@@ -39,7 +65,6 @@ function createSyntheticTestImageDataUrl(): {
     ctx.fillStyle = '#f1f5f9';
     ctx.fillRect(0, 0, 480, 320);
 
-    // Draw a stylized blue water bottle on a desk
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(40, 235, 400, 30);
 
@@ -101,6 +126,7 @@ export function DiagnosticsPage() {
   const [imageAvailability, setImageAvailability] =
     useState<OnDeviceAvailability>('unavailable');
   const [checking, setChecking] = useState(false);
+  const [copiedFlag, setCopiedFlag] = useState<string | null>(null);
 
   const [initializing, setInitializing] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
@@ -128,6 +154,10 @@ export function DiagnosticsPage() {
   const [imageLoading, setImageLoading] = useState(false);
   const [imageResult, setImageResult] = useState<RunResult | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
+
+  const [directLoading, setDirectLoading] = useState(false);
+  const [directOutput, setDirectOutput] = useState<string | null>(null);
+  const [directError, setDirectError] = useState<string | null>(null);
 
   const refreshAvailability = async () => {
     setChecking(true);
@@ -158,34 +188,13 @@ export function DiagnosticsPage() {
     };
   }, []);
 
-  const [directLoading, setDirectLoading] = useState(false);
-  const [directOutput, setDirectOutput] = useState<string | null>(null);
-  const [directError, setDirectError] = useState<string | null>(null);
-
-  const handleRunDirectBrowserTest = async (withImage: boolean) => {
-    setDirectError(null);
-    setDirectOutput(null);
-    setDirectLoading(true);
+  const handleCopy = async (text: string) => {
     try {
-      const img = withImage ? testImage ?? createSyntheticTestImageDataUrl() : undefined;
-      if (withImage && !testImage && img) {
-        setTestImage(img);
-      }
-      const prompt = withImage
-        ? 'Describe the object in this image in 1-2 short sentences.'
-        : textPrompt;
-      const out = await runOnDeviceBrowserDirectTest(
-        prompt,
-        img ? { mimeType: img.mimeType, data: img.base64 } : undefined,
-      );
-      setDirectOutput(out);
-      await refreshAvailability();
-    } catch (err) {
-      setDirectError(
-        err instanceof Error ? err.message : 'Direct browser LanguageModel test failed.',
-      );
-    } finally {
-      setDirectLoading(false);
+      await navigator.clipboard.writeText(text);
+      setCopiedFlag(text);
+      setTimeout(() => setCopiedFlag(null), 2000);
+    } catch {
+      // Clipboard API may be blocked in non-HTTPS contexts
     }
   };
 
@@ -198,14 +207,14 @@ export function DiagnosticsPage() {
       const model = createMultimodalHybridModel(InferenceMode.ONLY_ON_DEVICE);
       if (!model) {
         throw new Error(
-          'Firebase is not configured yet (.env.local missing VITE_FIREBASE_* values). Add Firebase config first so firebase/ai can initialize.',
+          'Firebase is not configured yet (.env.local missing VITE_FIREBASE_* values).',
         );
       }
       await model.initializeDeviceModel((progress) => {
         setDownloadProgress(Math.round(progress * 100));
       });
       setDownloadProgress(100);
-      setInitMessage('On-device model initialized and ready.');
+      setInitMessage('On-device Gemini Nano model initialized and ready.');
       await refreshAvailability();
     } catch (err) {
       setInitError(
@@ -224,9 +233,7 @@ export function DiagnosticsPage() {
     try {
       const model = createTextHybridModel(textMode);
       if (!model) {
-        throw new Error(
-          'Firebase is not configured yet. Add VITE_FIREBASE_* values in .env.local or GitHub Actions variables.',
-        );
+        throw new Error('Firebase web config is missing.');
       }
       const res = await model.generateContent(textPrompt);
       setTextResult({
@@ -236,9 +243,7 @@ export function DiagnosticsPage() {
         modeUsed: textMode,
       });
     } catch (err) {
-      setTextError(
-        err instanceof Error ? err.message : 'Text inference failed.',
-      );
+      setTextError(err instanceof Error ? err.message : 'Text inference failed.');
     } finally {
       setTextLoading(false);
     }
@@ -275,9 +280,7 @@ export function DiagnosticsPage() {
     try {
       const model = createMultimodalHybridModel(imageMode);
       if (!model) {
-        throw new Error(
-          'Firebase is not configured yet. Add VITE_FIREBASE_* values in .env.local or GitHub Actions variables.',
-        );
+        throw new Error('Firebase web config is missing.');
       }
       const res = await model.generateContent([
         'Describe the object in this image in 1-2 short sentences and check if any ID card, passport, or bank card is visible.',
@@ -296,62 +299,118 @@ export function DiagnosticsPage() {
         modeUsed: imageMode,
       });
     } catch (err) {
-      setImageError(
-        err instanceof Error ? err.message : 'Image inference failed.',
-      );
+      setImageError(err instanceof Error ? err.message : 'Image inference failed.');
     } finally {
       setImageLoading(false);
     }
   };
 
+  const handleRunDirectBrowserTest = async (withImage: boolean) => {
+    setDirectError(null);
+    setDirectOutput(null);
+    setDirectLoading(true);
+    try {
+      const img = withImage ? testImage ?? createSyntheticTestImageDataUrl() : undefined;
+      if (withImage && !testImage && img) {
+        setTestImage(img);
+      }
+      const prompt = withImage
+        ? 'Describe the object in this image in 1-2 short sentences.'
+        : textPrompt;
+      const out = await runOnDeviceBrowserDirectTest(
+        prompt,
+        img ? { mimeType: img.mimeType, data: img.base64 } : undefined,
+      );
+      setDirectOutput(out);
+      await refreshAvailability();
+    } catch (err) {
+      setDirectError(
+        err instanceof Error ? err.message : 'Direct browser LanguageModel test failed.',
+      );
+    } finally {
+      setDirectLoading(false);
+    }
+  };
+
   return (
-    <div className="stack">
-      <section className="card stack">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="row">
+    <div className="stack" style={{ gap: '20px' }}>
+      <header className="page-header">
+        <div className="row">
+          <span className="icon-medallion">
             <Activity size={22} aria-hidden="true" />
-            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>
-              Hybrid AI Diagnostics
+          </span>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '1.5rem' }}>
+              Hybrid AI Diagnostics Workbench
             </h1>
+            <p className="muted" style={{ margin: 0 }}>
+              Verify Chrome Gemini Nano readiness, call{' '}
+              <code className="mono">initializeDeviceModel()</code>, and inspect live{' '}
+              <code className="mono">inferenceSource</code> provenance.
+            </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void refreshAvailability()}
-            disabled={checking}
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-            {checking ? 'Checking...' : 'Re-check Availability'}
-          </button>
         </div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => void refreshAvailability()}
+          disabled={checking}
+        >
+          <RefreshCw size={16} aria-hidden="true" />
+          {checking ? 'Checking...' : 'Re-check Availability'}
+        </button>
+      </header>
 
-        <p className="muted" style={{ margin: 0 }}>
-          Verify Chrome on-device Gemini Nano availability, trigger{' '}
-          <code className="mono">initializeDeviceModel()</code>, and test text and
-          image inference via Firebase AI Logic (<code className="mono">firebase/ai</code>).
-        </p>
-
-        <div className="grid-2">
-          <div className="alert alert-info stack" style={{ gap: '0.4rem' }}>
-            <strong>Environment Status</strong>
-            <div>
-              Firebase web config:{' '}
-              <span className={isFirebaseConfigured ? 'badge badge-device' : 'badge badge-warn'}>
-                {isFirebaseConfigured ? 'Configured' : 'Missing (.env.local / CI vars)'}
+      <div className="grid-2">
+        <section className="card stack">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <strong>Firebase &amp; App Check Telemetry</strong>
+            <span
+              className={`status-dot ${
+                isFirebaseConfigured ? 'status-dot-ok' : 'status-dot-warn'
+              }`}
+            />
+          </div>
+          <div className="surface-panel stack" style={{ gap: '10px' }}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="muted">Firebase Web SDK Config</span>
+              <span
+                className={
+                  isFirebaseConfigured ? 'badge badge-device' : 'badge badge-warn'
+                }
+              >
+                {isFirebaseConfigured ? 'Configured' : 'Missing'}
               </span>
             </div>
-            <div>
-              App Check (reCAPTCHA Enterprise):{' '}
-              <span className={isAppCheckConfigured ? 'badge badge-device' : 'badge badge-warn'}>
-                {isAppCheckConfigured ? 'Configured' : 'Not configured'}
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="muted">App Check (reCAPTCHA Enterprise)</span>
+              <span
+                className={
+                  isAppCheckConfigured ? 'badge badge-device' : 'badge badge-warn'
+                }
+              >
+                {isAppCheckConfigured ? 'Configured' : 'Awaiting Site Key'}
               </span>
             </div>
           </div>
+        </section>
 
-          <div className="alert alert-info stack" style={{ gap: '0.4rem' }}>
-            <strong>On-Device Gemini Nano Availability</strong>
-            <div>
-              Text session (<code className="mono">en</code>):{' '}
+        <section className="card stack">
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <strong>On-Device Gemini Nano Sessions</strong>
+            <span
+              className={`status-dot ${
+                textAvailability === 'available'
+                  ? 'status-dot-ok'
+                  : 'status-dot-warn'
+              }`}
+            />
+          </div>
+          <div className="surface-panel stack" style={{ gap: '10px' }}>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="muted">
+                Text session (<code className="mono">en</code>)
+              </span>
               <span
                 className={
                   textAvailability === 'available'
@@ -362,8 +421,10 @@ export function DiagnosticsPage() {
                 {textAvailability}
               </span>
             </div>
-            <div>
-              Multimodal session (<code className="mono">en + image</code>):{' '}
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              <span className="muted">
+                Multimodal session (<code className="mono">en + image</code>)
+              </span>
               <span
                 className={
                   imageAvailability === 'available'
@@ -375,9 +436,20 @@ export function DiagnosticsPage() {
               </span>
             </div>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div className="row">
+      <section className="card stack">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
+              Initialize On-Device Model
+            </h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Browser user-activation policy requires a click before downloading or
+              preparing local Gemini Nano weights.
+            </p>
+          </div>
           <button
             type="button"
             className="btn"
@@ -386,24 +458,28 @@ export function DiagnosticsPage() {
           >
             <Download size={16} aria-hidden="true" />
             {initializing
-              ? 'Initializing On-Device Model...'
-              : 'Initialize On-Device Model (User Click)'}
+              ? 'Initializing...'
+              : 'Initialize On-Device Model'}
           </button>
-          {!isFirebaseConfigured && (
-            <span className="muted">
-              Add your Firebase config to enable <code className="mono">firebase/ai</code> calls.
-            </span>
-          )}
         </div>
 
         {downloadProgress !== null && (
-          <div className="stack" style={{ gap: '0.35rem' }}>
+          <div className="stack" style={{ gap: '6px' }}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className="muted">On-device model download / init</span>
+              <span className="muted">Download / Initialization Progress</span>
               <strong>{downloadProgress}%</strong>
             </div>
-            <div className="progress-track" role="progressbar" aria-valuenow={downloadProgress} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-fill" style={{ width: `${downloadProgress}%` }} />
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={downloadProgress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="progress-fill"
+                style={{ width: `${downloadProgress}%` }}
+              />
             </div>
           </div>
         )}
@@ -425,17 +501,38 @@ export function DiagnosticsPage() {
         {(textAvailability === 'unsupported' ||
           textAvailability === 'unavailable' ||
           imageAvailability === 'unavailable') && (
-          <div className="alert alert-warn stack" style={{ gap: '0.35rem' }}>
-            <strong>Chrome On-Device Setup Tip (Windows Desktop Chrome 139+)</strong>
-            <span>
-              If status is <code className="mono">unavailable</code> or{' '}
-              <code className="mono">unsupported</code>, check{' '}
-              <code className="mono">chrome://flags/#optimization-guide-on-device-model</code>{' '}
-              (Enabled BypassPerfRequirement),{' '}
-              <code className="mono">chrome://flags/#prompt-api-for-gemini-nano</code>, and{' '}
-              <code className="mono">chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>,
-              then check <code className="mono">chrome://on-device-internals</code>.
-            </span>
+          <div className="surface-panel stack" style={{ gap: '10px' }}>
+            <strong style={{ fontSize: '0.94rem' }}>
+              Chrome Desktop 139+ Setup Flags (Click Copy &amp; Paste in Address Bar)
+            </strong>
+            {CHROME_FLAGS.map((flag) => (
+              <div key={flag.url} className="flag-row">
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                    {flag.label}{' '}
+                    <span className="badge badge-muted">{flag.value}</span>
+                  </div>
+                  <code className="mono muted">{flag.url}</code>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => void handleCopy(flag.url)}
+                >
+                  {copiedFlag === flag.url ? (
+                    <>
+                      <Check size={14} aria-hidden="true" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} aria-hidden="true" />
+                      Copy URL
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </section>
@@ -443,8 +540,17 @@ export function DiagnosticsPage() {
       <div className="grid-2">
         <section className="card stack">
           <div className="row">
-            <Cpu size={20} aria-hidden="true" />
-            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>1. Text Inference Test</h2>
+            <span className="icon-medallion">
+              <Cpu size={19} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
+                1. Text Inference Test
+              </h2>
+              <span className="muted" style={{ fontSize: '0.84rem' }}>
+                Via Firebase AI Logic (<code className="mono">firebase/ai</code>)
+              </span>
+            </div>
           </div>
 
           <div className="field">
@@ -484,17 +590,17 @@ export function DiagnosticsPage() {
             {textLoading ? 'Running Text Test...' : 'Run Text Test'}
           </button>
 
-          {textError && (
-            <div className="alert alert-danger">{textError}</div>
-          )}
+          {textError && <div className="alert alert-danger">{textError}</div>}
 
           {textResult && (
             <div className="alert alert-info stack" style={{ gap: '0.5rem' }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <InferenceBadge source={textResult.inferenceSource} />
-                <span className="muted">{textResult.latencyMs} ms</span>
+                <span className="badge badge-muted">{textResult.latencyMs} ms</span>
               </div>
-              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+              <pre
+                style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}
+              >
                 {textResult.text}
               </pre>
             </div>
@@ -503,8 +609,17 @@ export function DiagnosticsPage() {
 
         <section className="card stack">
           <div className="row">
-            <ImageIcon size={20} aria-hidden="true" />
-            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>2. Image Inference Test</h2>
+            <span className="icon-medallion">
+              <ImageIcon size={19} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
+                2. Image Inference Test
+              </h2>
+              <span className="muted" style={{ fontSize: '0.84rem' }}>
+                Multimodal JPEG test (<code className="mono">firebase/ai</code>)
+              </span>
+            </div>
           </div>
 
           <div className="field">
@@ -550,10 +665,11 @@ export function DiagnosticsPage() {
               alt="Diagnostic test preview"
               style={{
                 maxWidth: '100%',
-                maxHeight: '180px',
+                maxHeight: '160px',
                 objectFit: 'contain',
-                borderRadius: '8px',
+                borderRadius: '10px',
                 border: '1px solid var(--border)',
+                background: 'var(--surface-muted)',
               }}
             />
           )}
@@ -567,17 +683,17 @@ export function DiagnosticsPage() {
             {imageLoading ? 'Running Image Test...' : 'Run Image Test'}
           </button>
 
-          {imageError && (
-            <div className="alert alert-danger">{imageError}</div>
-          )}
+          {imageError && <div className="alert alert-danger">{imageError}</div>}
 
           {imageResult && (
             <div className="alert alert-info stack" style={{ gap: '0.5rem' }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <InferenceBadge source={imageResult.inferenceSource} />
-                <span className="muted">{imageResult.latencyMs} ms</span>
+                <span className="badge badge-muted">{imageResult.latencyMs} ms</span>
               </div>
-              <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+              <pre
+                style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}
+              >
                 {imageResult.text}
               </pre>
             </div>
@@ -586,13 +702,20 @@ export function DiagnosticsPage() {
       </div>
 
       <section className="card stack">
-        <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-          3. Direct Browser LanguageModel Probe (Works Even Before Firebase Setup)
-        </h2>
-        <p className="muted" style={{ margin: 0 }}>
-          Tests Chrome&apos;s built-in <code className="mono">LanguageModel</code> directly on user
-          click to confirm local Gemini Nano text and image inference before connecting a Firebase project.
-        </p>
+        <div className="row">
+          <span className="icon-medallion">
+            <Terminal size={19} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+              3. Direct Chrome LanguageModel Probe
+            </h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Tests Chrome&apos;s built-in <code className="mono">LanguageModel</code>{' '}
+              directly without any cloud network call.
+            </p>
+          </div>
+        </div>
         <div className="row">
           <button
             type="button"
@@ -617,7 +740,9 @@ export function DiagnosticsPage() {
             <span className="badge badge-device" style={{ alignSelf: 'flex-start' }}>
               Processed directly on your device (Chrome LanguageModel)
             </span>
-            <pre style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+            <pre
+              style={{ margin: 0, whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}
+            >
               {directOutput}
             </pre>
           </div>
