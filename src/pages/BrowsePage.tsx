@@ -373,8 +373,11 @@ export function BrowsePage() {
       </form>
 
       {loadError && !demoMode && (
-        <div className="alert alert-danger row" style={{ justifyContent: 'space-between' }}>
-          <span>{loadError}</span>
+        <div className="alert alert-warn row" style={{ justifyContent: 'space-between' }}>
+          <span>
+            Live Firestore database is not ready yet ({loadError}). You can
+            preview the fictional campus feed right now or retry after enabling Firestore.
+          </span>
           <div className="row">
             <button
               type="button"

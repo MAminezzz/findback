@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { FolderHeart, PlusCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { deleteItemPost, listItemsByOwner } from '../lib/firestore';
+import { EmptyState } from '../components/ui';
 import type { Item } from '../types/models';
 
 export function MyPostsPage() {
@@ -60,27 +61,38 @@ export function MyPostsPage() {
 
   return (
     <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1 style={{ margin: 0 }}>My Posts</h1>
+      <header className="page-header">
+        <div className="row">
+          <span className="icon-medallion">
+            <FolderHeart size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>My Posts</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              Edit details, mark items as returned, or delete your listings.
+            </p>
+          </div>
+        </div>
         <Link to="/post" className="btn">
+          <PlusCircle size={16} aria-hidden="true" />
           Post New Item
         </Link>
-      </div>
+      </header>
 
       {error && <div className="alert alert-danger">{error}</div>}
       {loading && <div className="card muted">Loading your posts...</div>}
 
       {!loading && items.length === 0 && (
-        <div className="card stack">
-          <p className="muted" style={{ margin: 0 }}>
-            You have not posted any lost or found items yet.
-          </p>
-          <div>
-            <Link to="/post" className="btn btn-secondary">
+        <EmptyState
+          icon={<FolderHeart size={22} aria-hidden="true" />}
+          title="No posts yet"
+          description="You have not posted any lost or found items yet."
+          action={
+            <Link to="/post" className="btn">
               Create your first post
             </Link>
-          </div>
-        </div>
+          }
+        />
       )}
 
       <div className="grid-2">

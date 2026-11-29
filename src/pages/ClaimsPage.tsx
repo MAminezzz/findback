@@ -110,10 +110,22 @@ export function ClaimsPage() {
 
   return (
     <div className="stack">
-      <div className="row">
-        <ClipboardList size={22} aria-hidden="true" />
-        <h1 style={{ margin: 0 }}>Ownership Claims</h1>
-      </div>
+      <header className="page-header">
+        <div className="row">
+          <span className="icon-medallion">
+            <ClipboardList size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Ownership Claims</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              Compare claimant answers against your private expected details before opening chat.
+            </p>
+          </div>
+        </div>
+        <Link to="/browse" className="btn btn-secondary">
+          Browse Found Items
+        </Link>
+      </header>
 
       {error && <div className="alert alert-danger">{error}</div>}
       {notice && <div className="alert alert-success">{notice}</div>}
