@@ -6,6 +6,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '../lib/firebase';
+import { toFriendlyError } from '../lib/errors';
 import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -24,7 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       },
       (err) => {
-        setAuthError(err.message);
+        setAuthError(
+          toFriendlyError(err, 'Could not verify your session. Please try again.'),
+        );
         setLoading(false);
       },
     );
@@ -34,16 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = async () => {
     setAuthError(null);
     if (!isFirebaseConfigured || !auth || !googleProvider) {
-      setAuthError(
-        'Firebase is not configured yet. Add VITE_FIREBASE_* values first.',
-      );
+      setAuthError('Sign-in is not available right now. Please try again later.');
       return;
     }
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       setAuthError(
-        err instanceof Error ? err.message : 'Google sign-in failed.',
+        toFriendlyError(err, 'Could not sign in with Google. Please try again.'),
       );
     }
   };
@@ -54,7 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await signOut(auth);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-out failed.');
+      setAuthError(
+        toFriendlyError(err, 'Could not sign out. Please try again.'),
+      );
     }
   };
 

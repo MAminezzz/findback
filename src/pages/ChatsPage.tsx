@@ -11,6 +11,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
+import { SignInGate } from '../components/ui';
+import { toFriendlyError } from '../lib/errors';
 import {
   blockChat,
   createReport,
@@ -21,7 +23,6 @@ import {
 } from '../lib/firestore';
 import {
   checkMessageForScamOnDevice,
-  formatAIError,
   STATIC_CHAT_SAFETY_TIPS,
   type ScamCheckResult,
 } from '../lib/aiTasks';
@@ -64,7 +65,7 @@ export function ChatsPage() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load chats.');
+          setError(toFriendlyError(err, 'Could not load your chats right now.'));
           setLoadingChats(false);
         }
       });
@@ -80,29 +81,18 @@ export function ChatsPage() {
       (msgs) => {
         setMessages(msgs);
       },
-      (err) => setError(err.message),
+      (err) => setError(toFriendlyError(err, 'Could not refresh chat messages.')),
     );
     return unsub;
   }, [user, activeChatId]);
 
   if (!user) {
     return (
-      <section className="card stack">
-        <h1 style={{ margin: 0 }}>Safe Handoff Chats</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Sign in with Google to chat with a finder or claimant after a claim is
-          accepted.
-        </p>
-        <div>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void signInWithGoogle()}
-          >
-            Sign in with Google
-          </button>
-        </div>
-      </section>
+      <SignInGate
+        title="Sign in to continue"
+        description="Sign in with Google to open your chats after a claim is approved."
+        onSignIn={() => void signInWithGoogle()}
+      />
     );
   }
 
@@ -119,7 +109,7 @@ export function ChatsPage() {
       await sendChatMessage(activeChat.id, user.uid, text);
       setMessageInput('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send message.');
+      setError(toFriendlyError(err, 'Could not send your message.'));
     } finally {
       setSending(false);
     }
@@ -133,7 +123,7 @@ export function ChatsPage() {
       .join('\n');
     const targetText = incomingText || messageInput.trim();
     if (!targetText) {
-      setScamError('No incoming or draft message text to scan yet.');
+      setScamError('No incoming or draft message text to check yet.');
       return;
     }
     setScamLoading(true);
@@ -143,7 +133,12 @@ export function ChatsPage() {
       const result = await checkMessageForScamOnDevice(targetText);
       setScamResult(result);
     } catch (err) {
-      setScamError(formatAIError(err));
+      setScamError(
+        toFriendlyError(
+          err,
+          'Automatic scam check is not available in this browser. Follow the safety tips above.',
+        ),
+      );
     } finally {
       setScamLoading(false);
     }
@@ -162,9 +157,9 @@ export function ChatsPage() {
             : c,
         ),
       );
-      setNotice('Chat blocked. Neither participant can send new messages.');
+      setNotice('Chat blocked. Neither person can send new messages.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to block chat.');
+      setError(toFriendlyError(err, 'Could not block this chat.'));
     }
   };
 
@@ -181,9 +176,7 @@ export function ChatsPage() {
       );
       setNotice('Item marked as returned and chat closed.');
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to mark item as returned.',
-      );
+      setError(toFriendlyError(err, 'Could not mark item as returned.'));
     }
   };
 
@@ -200,9 +193,9 @@ export function ChatsPage() {
       });
       setShowReport(false);
       setReportReason('');
-      setNotice('Chat reported privately.');
+      setNotice('Report sent.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit report.');
+      setError(toFriendlyError(err, 'Could not send report.'));
     }
   };
 
@@ -213,9 +206,9 @@ export function ChatsPage() {
           <MessageSquare size={20} aria-hidden="true" />
         </span>
         <div>
-          <h1 style={{ margin: 0 }}>Safe Handoff Chats</h1>
+          <h1 style={{ margin: 0 }}>Chats</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Real-time 1:1 messaging guarded by participant rules and an on-device scam shield.
+            Private messaging between the finder and the approved claimant.
           </p>
         </div>
       </div>
@@ -355,7 +348,7 @@ export function ChatsPage() {
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <div className="row">
                     <ShieldAlert size={16} aria-hidden="true" />
-                    <strong>Chat Safety Shield (On-Device Only)</strong>
+                    <strong>Message safety check</strong>
                   </div>
                   <button
                     type="button"
@@ -363,7 +356,7 @@ export function ChatsPage() {
                     disabled={scamLoading}
                     onClick={() => void handleScanScamOnDevice()}
                   >
-                    {scamLoading ? 'Scanning Locally...' : 'Scan for Scam Signals'}
+                    {scamLoading ? 'Checking...' : 'Check messages for scams'}
                   </button>
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem' }}>
@@ -386,14 +379,14 @@ export function ChatsPage() {
                         <ShieldCheck size={16} aria-hidden="true" />
                         <strong>
                           {scamResult.isSuspicious
-                            ? 'Warning: Potential scam signal detected'
-                            : 'No scam signals detected in scanned messages'}
+                            ? 'Warning: Possible scam signal found'
+                            : 'No scam signals found'}
                         </strong>
                       </span>
                       <InferenceBadge source={scamResult.inferenceSource} />
                     </div>
                     {scamResult.reasons.length > 0 && (
-                      <span>Signals: {scamResult.reasons.join('; ')}</span>
+                      <span>Why: {scamResult.reasons.join('; ')}</span>
                     )}
                     <span>{scamResult.advice}</span>
                   </div>
@@ -401,7 +394,7 @@ export function ChatsPage() {
 
                 {scamError && (
                   <div className="muted" style={{ fontSize: '0.86rem' }}>
-                    {scamError} (Chat messages are never sent to cloud AI for scam checks.)
+                    {scamError} Your messages stay private on your device for safety checks.
                   </div>
                 )}
               </div>

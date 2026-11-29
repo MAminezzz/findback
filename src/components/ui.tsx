@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { LogIn } from 'lucide-react';
 
 export function Card({
   children,
@@ -8,27 +9,6 @@ export function Card({
   className?: string;
 }) {
   return <section className={`card stack ${className}`.trim()}>{children}</section>;
-}
-
-export function Button({
-  variant = 'primary',
-  className = '',
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger';
-}) {
-  const variantClass =
-    variant === 'secondary'
-      ? 'btn btn-secondary'
-      : variant === 'danger'
-        ? 'btn btn-danger'
-        : 'btn';
-  return (
-    <button className={`${variantClass} ${className}`.trim()} {...props}>
-      {children}
-    </button>
-  );
 }
 
 export function SkeletonCard() {
@@ -87,12 +67,40 @@ export function ToastBanner({
       {onDismiss && (
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-secondary btn-sm"
           onClick={onDismiss}
         >
           Dismiss
         </button>
       )}
     </div>
+  );
+}
+
+export function SignInGate({
+  title,
+  description,
+  onSignIn,
+}: {
+  title: string;
+  description: string;
+  onSignIn: () => void;
+}) {
+  return (
+    <section className="card empty-state stack">
+      <div className="empty-icon">
+        <LogIn size={22} aria-hidden="true" />
+      </div>
+      <h1 style={{ margin: 0, fontSize: '1.45rem' }}>{title}</h1>
+      <p className="muted" style={{ margin: 0, maxWidth: '46ch' }}>
+        {description}
+      </p>
+      <div>
+        <button type="button" className="btn" onClick={onSignIn}>
+          <LogIn size={16} aria-hidden="true" />
+          Sign in to continue
+        </button>
+      </div>
+    </section>
   );
 }

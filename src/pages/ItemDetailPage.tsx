@@ -10,6 +10,7 @@ import {
   submitClaim,
   updateItemPost,
 } from '../lib/firestore';
+import { toFriendlyError } from '../lib/errors';
 import type { Item, ItemCategory } from '../types/models';
 
 const CATEGORIES: ItemCategory[] = [
@@ -34,7 +35,6 @@ export function ItemDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Edit mode state
   const [editing, setEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editCategory, setEditCategory] = useState<ItemCategory>('other');
@@ -44,11 +44,9 @@ export function ItemDetailPage() {
   const [editDescription, setEditDescription] = useState('');
   const [editStatus, setEditStatus] = useState<'active' | 'returned'>('active');
 
-  // Claim state
   const [answers, setAnswers] = useState<string[]>([]);
   const [claiming, setClaiming] = useState(false);
 
-  // Report state
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('');
 
@@ -79,7 +77,9 @@ export function ItemDetailPage() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load item.');
+          setError(
+            toFriendlyError(err, 'Could not load this item. Please try again.'),
+          );
           setLoading(false);
         }
       });
@@ -95,13 +95,13 @@ export function ItemDetailPage() {
   if (!item) {
     return (
       <div className="card stack">
-        <h1 style={{ margin: 0 }}>Item Not Found</h1>
+        <h1 style={{ margin: 0 }}>Item not found</h1>
         <p className="muted" style={{ margin: 0 }}>
-          This post may have been deleted or does not exist.
+          This post may have been removed or does not exist.
         </p>
         <div>
           <Link to="/browse" className="btn btn-secondary">
-            Back to Browse
+            Back to browse
           </Link>
         </div>
       </div>
@@ -141,9 +141,11 @@ export function ItemDetailPage() {
         updatedAt: Date.now(),
       });
       setEditing(false);
-      setNotice('Post updated.');
+      setNotice('Your post has been updated.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update post.');
+      setError(
+        toFriendlyError(err, 'Could not save your changes. Please try again.'),
+      );
     }
   };
 
@@ -153,7 +155,9 @@ export function ItemDetailPage() {
       await deleteItemPost(item.id);
       navigate('/my-posts');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete post.');
+      setError(
+        toFriendlyError(err, 'Could not delete this post. Please try again.'),
+      );
     }
   };
 
@@ -171,13 +175,14 @@ export function ItemDetailPage() {
         answers,
       });
       setNotice(
-        'Claim submitted! The finder will review your answers. Track status on the Claims page.',
+        'Claim submitted. The finder will review your answers—check the Claims page for updates.',
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not submit claim (you may have already claimed this item).',
+        toFriendlyError(
+          err,
+          'Could not submit your claim. You may have already claimed this item.',
+        ),
       );
     } finally {
       setClaiming(false);
@@ -197,9 +202,11 @@ export function ItemDetailPage() {
       });
       setShowReport(false);
       setReportReason('');
-      setNotice('Report submitted privately for review.');
+      setNotice('Thank you. Your report has been submitted.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to submit report.');
+      setError(
+        toFriendlyError(err, 'Could not submit report. Please try again.'),
+      );
     }
   };
 
@@ -211,11 +218,11 @@ export function ItemDetailPage() {
       <article className="card stack">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div className="row">
-            <span className={item.type === 'found' ? 'badge badge-device' : 'badge badge-warn'}>
-              {item.type === 'found' ? 'Found Item' : 'Lost Item'}
+            <span className={item.type === 'found' ? 'badge badge-found' : 'badge badge-lost'}>
+              {item.type === 'found' ? 'Found item' : 'Lost item'}
             </span>
             <span className={item.status === 'returned' ? 'badge badge-muted' : 'badge badge-cloud'}>
-              {item.status}
+              {item.status === 'returned' ? 'Returned' : 'Active'}
             </span>
           </div>
           <span className="muted">Posted by {item.ownerName}</span>
@@ -228,7 +235,7 @@ export function ItemDetailPage() {
             style={{
               maxWidth: '460px',
               width: '100%',
-              borderRadius: '10px',
+              borderRadius: '12px',
               border: '1px solid var(--border)',
             }}
           />
@@ -252,13 +259,19 @@ export function ItemDetailPage() {
               <div className="alert alert-info stack" style={{ gap: '0.35rem' }}>
                 <div className="row">
                   <Lock size={16} aria-hidden="true" />
-                  <strong>Private Expected Details (Only You Can See This)</strong>
+                  <strong>Private proof notes (only you can see this)</strong>
                 </div>
-                <span>{secretText || 'No private notes recorded.'}</span>
+                <span>{secretText || 'No private notes added.'}</span>
               </div>
             )}
 
             <div className="row">
+              {item.status === 'active' && (
+                <Link to={`/matches?itemId=${item.id}`} className="btn">
+                  <GitCompare size={15} aria-hidden="true" />
+                  Find possible matches
+                </Link>
+              )}
               {isOwner && (
                 <>
                   <button
@@ -267,7 +280,7 @@ export function ItemDetailPage() {
                     onClick={() => setEditing(true)}
                   >
                     <Pencil size={15} aria-hidden="true" />
-                    Edit Post
+                    Edit post
                   </button>
                   <button
                     type="button"
@@ -275,7 +288,7 @@ export function ItemDetailPage() {
                     onClick={() => void handleDelete()}
                   >
                     <Trash2 size={15} aria-hidden="true" />
-                    Delete Post
+                    Delete post
                   </button>
                 </>
               )}
@@ -286,14 +299,8 @@ export function ItemDetailPage() {
                   onClick={() => setShowReport((v) => !v)}
                 >
                   <Flag size={15} aria-hidden="true" />
-                  Report Post
+                  Report post
                 </button>
-              )}
-              {item.status === 'active' && (
-                <Link to={`/matches?itemId=${item.id}`} className="btn btn-secondary">
-                  <GitCompare size={15} aria-hidden="true" />
-                  Find AI Matches
-                </Link>
               )}
             </div>
           </>
@@ -353,7 +360,7 @@ export function ItemDetailPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="edit-area">Campus Area</label>
+                <label htmlFor="edit-area">Campus area</label>
                 <input
                   id="edit-area"
                   className="input"
@@ -388,7 +395,7 @@ export function ItemDetailPage() {
             </div>
             {item.type === 'found' && (
               <div className="field">
-                <label htmlFor="edit-secret">Private Expected Details</label>
+                <label htmlFor="edit-secret">Private proof notes</label>
                 <textarea
                   id="edit-secret"
                   className="textarea"
@@ -400,7 +407,7 @@ export function ItemDetailPage() {
             )}
             <div className="row">
               <button type="submit" className="btn">
-                Save Changes
+                Save changes
               </button>
               <button
                 type="button"
@@ -416,9 +423,9 @@ export function ItemDetailPage() {
 
       {showReport && user && (
         <form className="card stack" onSubmit={(e) => void handleReportSubmit(e)}>
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Report This Post</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Report this post</h2>
           <div className="field">
-            <label htmlFor="report-reason">Reason (5-500 chars)</label>
+            <label htmlFor="report-reason">Reason</label>
             <textarea
               id="report-reason"
               className="textarea"
@@ -426,13 +433,14 @@ export function ItemDetailPage() {
               required
               minLength={5}
               maxLength={500}
+              placeholder="Tell us why this post should be reviewed..."
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
             />
           </div>
           <div className="row">
             <button type="submit" className="btn btn-danger">
-              Submit Report
+              Submit report
             </button>
           </div>
         </form>
@@ -443,26 +451,28 @@ export function ItemDetailPage() {
           <div className="row">
             <ShieldCheck size={20} aria-hidden="true" />
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              Claim Ownership of This Found Item
+              Is this yours? Verify ownership
             </h2>
           </div>
 
           {!user ? (
             <div className="row">
-              <span className="muted">Sign in with Google to answer verification questions.</span>
+              <span className="muted">
+                Sign in with Google to answer the finder&apos;s questions.
+              </span>
               <button
                 type="button"
                 className="btn"
                 onClick={() => void signInWithGoogle()}
               >
-                Sign in with Google
+                Sign in to continue
               </button>
             </div>
           ) : (
             <form className="stack" onSubmit={(e) => void handleClaimSubmit(e)}>
               {item.questions.length === 0 ? (
                 <p className="muted" style={{ margin: 0 }}>
-                  The finder did not list specific questions. Submit a claim to request verification.
+                  Submit a claim request to verify ownership with the finder.
                 </p>
               ) : (
                 item.questions.map((q, idx) => (
@@ -485,7 +495,7 @@ export function ItemDetailPage() {
               )}
               <div>
                 <button type="submit" className="btn" disabled={claiming}>
-                  {claiming ? 'Submitting Claim...' : 'Submit Claim'}
+                  {claiming ? 'Submitting...' : 'Submit claim'}
                 </button>
               </div>
             </form>

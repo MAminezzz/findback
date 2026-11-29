@@ -61,11 +61,11 @@ On university campuses, lost items are usually posted in messy group chats where
 ## 3. Judge Testing Instructions (No Secrets)
 
 1. Open [https://maminezzz.github.io/findback/](https://maminezzz.github.io/findback/) in **Google Chrome Desktop 139+** (with built-in Gemini Nano enabled for on-device tests) or any mobile/desktop browser (to test cloud fallback and manual alternatives).
-2. Visit **AI Diagnostics** (`#/diagnostics`) to check on-device availability, trigger `initializeDeviceModel()`, and test text and image inference.
+2. Visit the hidden **Developer Tools / AI Diagnostics** route directly at [`https://maminezzz.github.io/findback/#/diagnostics`](https://maminezzz.github.io/findback/#/diagnostics) to check on-device availability, trigger `initializeDeviceModel()`, and test text and image inference.
 3. Click **Sign in with Google** in the top bar (two separate Google accounts are needed to test posting -> claiming -> 1:1 chat end-to-end).
-4. On Account A, go to **Post Item** (`#/post`), select type **Found**, upload a test image, run the local privacy check, blur a region, confirm, optionally generate an editable description, add verification questions + a private note, and publish.
-5. On Account B, go to **Browse** (`#/browse`) or **Matches** (`#/matches`), open the found item, submit answers on the claim form, and verify Account B cannot see Account A's private `itemSecrets`.
-6. On Account A, open **Claims** (`#/claims`), accept the claim, open **Chats** (`#/chats`), exchange real-time messages, run **Scan for Scam Signals**, and test **Mark Returned** (or **Block** / **Report**).
+4. On Account A, go to **Post item** (`#/post`), select **Found**, upload a test image, run **Check photo for sensitive info**, blur a region if needed, confirm the blurred photo, optionally use **Suggest title & description** / **Suggest proof questions**, add private proof notes, and publish.
+5. On Account B, go to **Browse** (`#/browse`) or open **Find matches** on your posted item (`#/my-posts` -> item -> `#/matches?itemId=...`), open the found item, answer the verification questions to submit a claim, and verify Account B cannot see Account A's private proof notes (`itemSecrets`).
+6. On Account A, open **Claims** (`#/claims`), accept the claim, open **Chats** (`#/chats`), exchange real-time messages, run **Check messages for scams**, and test **Mark Returned** (or **Block Chat** / **Report Chat**).
 7. To verify security rules locally without touching production:
    ```bash
    git clone https://github.com/MAminezzz/findback.git

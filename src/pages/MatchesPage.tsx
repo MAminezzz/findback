@@ -21,6 +21,7 @@ import {
   type RankedMatch,
 } from '../lib/aiTasks';
 import { InferenceBadge } from '../components/InferenceBadge';
+import { SignInGate } from '../components/ui';
 import type { Item } from '../types/models';
 
 export function MatchesPage() {
@@ -104,23 +105,11 @@ export function MatchesPage() {
 
   if (!user && !preselectedId) {
     return (
-      <section className="card stack">
-        <h1 style={{ margin: 0 }}>AI Match Suggestions</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Sign in with Google to compare your active lost/found posts against the
-          latest opposite-type campus posts, or open a specific item and click
-          &ldquo;Find AI Matches&rdquo;.
-        </p>
-        <div>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void signInWithGoogle()}
-          >
-            Sign in with Google
-          </button>
-        </div>
-      </section>
+      <SignInGate
+        title="Sign in to continue"
+        description="Sign in with your Google account to view match suggestions for your posts."
+        onSignIn={() => void signInWithGoogle()}
+      />
     );
   }
 
@@ -128,24 +117,29 @@ export function MatchesPage() {
 
   return (
     <div className="stack">
-      <section className="card stack">
+      <header className="page-header">
         <div className="row">
           <span className="icon-medallion">
             <GitCompare size={20} aria-hidden="true" />
           </span>
           <div>
-            <h1 style={{ margin: 0 }}>AI Match Suggestions</h1>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Possible matches</h1>
             <p className="muted" style={{ margin: 0 }}>
-              Pre-filters up to 20 active opposite-type candidates, then ranks using public fields only.
+              Suggestions compared using public item details only.
             </p>
           </div>
         </div>
+        <Link to="/browse" className="btn btn-secondary">
+          Back to browse
+        </Link>
+      </header>
 
+      <section className="card stack">
         <div className="alert alert-info row">
           <ShieldAlert size={18} aria-hidden="true" />
           <span>
-            Private <code className="mono">itemSecrets</code> are never shared
-            with match ranking. <strong>A match suggestion never proves ownership.</strong>
+            <strong>A match suggestion never proves ownership.</strong> Always
+            verify details with the finder before meeting up.
           </span>
         </div>
 
@@ -153,7 +147,7 @@ export function MatchesPage() {
 
         {myItems.length > 0 && (
           <div className="field">
-            <label htmlFor="match-source-select">Select Your Active Post</label>
+            <label htmlFor="match-source-select">Your active post</label>
             <select
               id="match-source-select"
               className="select"
@@ -162,7 +156,7 @@ export function MatchesPage() {
             >
               {myItems.map((item) => (
                 <option key={item.id} value={item.id}>
-                  [{item.type.toUpperCase()}] {item.title} ({item.campusArea})
+                  [{item.type}] {item.title} ({item.campusArea})
                 </option>
               ))}
             </select>
@@ -172,8 +166,8 @@ export function MatchesPage() {
         {sourceItem && (
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <span className="muted">
-              Comparing <strong>{sourceItem.title}</strong> ({sourceItem.type})
-              against active {sourceItem.type === 'lost' ? 'found' : 'lost'} posts.
+              Comparing <strong>{sourceItem.title}</strong> against recent{' '}
+              {sourceItem.type === 'lost' ? 'found' : 'lost'} posts.
             </span>
             <button
               type="button"
@@ -182,7 +176,7 @@ export function MatchesPage() {
               onClick={() => void handleFindMatches()}
             >
               <Sparkles size={16} aria-hidden="true" />
-              {ranking ? 'Ranking Matches...' : 'Find Matches'}
+              {ranking ? 'Finding matches...' : 'Find matches'}
             </button>
           </div>
         )}
@@ -190,7 +184,7 @@ export function MatchesPage() {
         {!sourceItem && !loadingList && (
           <p className="muted" style={{ margin: 0 }}>
             You don&apos;t have an active post selected.{' '}
-            <Link to="/post">Post an item</Link> or browse items first.
+            <Link to="/post">Post an item</Link> first.
           </p>
         )}
 
@@ -198,7 +192,7 @@ export function MatchesPage() {
           <div className="row">
             <InferenceBadge source={inferenceSource} />
             <span className="muted">
-              Evaluated {candidates.length} opposite-type active candidate(s).
+              Checked {candidates.length} active candidate(s).
             </span>
           </div>
         )}
@@ -208,7 +202,7 @@ export function MatchesPage() {
 
       {aiRan && ranked.length === 0 && (
         <div className="card muted">
-          No candidate matches were found among the latest active opposite-type items.
+          No matching posts were found yet. Check back soon as new items are posted.
         </div>
       )}
 
@@ -241,12 +235,15 @@ export function MatchesPage() {
                   ) : (
                     <AlertCircle size={14} aria-hidden="true" />
                   )}
-                  {match.tier.toUpperCase()} MATCH
+                  {match.tier} match
                 </span>
                 <span className="muted">{cand.date}</span>
               </div>
 
-              <div className="meter-track" aria-label={`Match confidence: ${match.tier}`}>
+              <div
+                className="meter-track"
+                aria-label={`Match strength: ${match.tier}`}
+              >
                 <div className={meterClass} />
               </div>
 
@@ -257,18 +254,21 @@ export function MatchesPage() {
                 {cand.campusArea} &middot; {cand.color} &middot; {cand.category}
               </p>
 
-              <div className="alert alert-info stack" style={{ gap: '0.4rem', padding: '12px' }}>
+              <div
+                className="alert alert-info stack"
+                style={{ gap: '0.4rem', padding: '12px' }}
+              >
                 <div>
                   <strong>Why it may match:</strong> {match.reason}
                 </div>
                 <div>
-                  <strong>Differences to verify:</strong> {match.differences}
+                  <strong>Differences to check:</strong> {match.differences}
                 </div>
               </div>
 
               <div>
                 <Link to={`/items/${cand.id}`} className="btn btn-secondary">
-                  Inspect &amp; Verify Ownership
+                  View item &amp; verify
                 </Link>
               </div>
             </article>

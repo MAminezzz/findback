@@ -8,6 +8,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
+import { SignInGate } from '../components/ui';
+import { toFriendlyError } from '../lib/errors';
 import {
   decideClaim,
   getItemSecret,
@@ -54,7 +56,7 @@ export function ClaimsPage() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load claims.');
+          setError(toFriendlyError(err, 'Could not load claims right now.'));
           setLoading(false);
         }
       });
@@ -77,11 +79,11 @@ export function ClaimsPage() {
       );
       setNotice(
         decision === 'accepted'
-          ? 'Claim accepted and private 1:1 chat opened!'
-          : 'Claim rejected.',
+          ? 'Claim accepted and private chat opened!'
+          : 'Claim declined.',
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update claim.');
+      setError(toFriendlyError(err, 'Could not update that claim.'));
     } finally {
       setBusyId(null);
     }
@@ -89,22 +91,11 @@ export function ClaimsPage() {
 
   if (!user) {
     return (
-      <section className="card stack">
-        <h1 style={{ margin: 0 }}>Ownership Claims</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Sign in with Google to review claims on items you found or track claims
-          you submitted.
-        </p>
-        <div>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void signInWithGoogle()}
-          >
-            Sign in with Google
-          </button>
-        </div>
-      </section>
+      <SignInGate
+        title="Sign in to continue"
+        description="Sign in with Google to review claims on items you found or check claims you submitted."
+        onSignIn={() => void signInWithGoogle()}
+      />
     );
   }
 
@@ -116,14 +107,14 @@ export function ClaimsPage() {
             <ClipboardList size={20} aria-hidden="true" />
           </span>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Ownership Claims</h1>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>Claims</h1>
             <p className="muted" style={{ margin: 0 }}>
-              Compare claimant answers against your private expected details before opening chat.
+              Check answers against your private proof notes before opening chat.
             </p>
           </div>
         </div>
         <Link to="/browse" className="btn btn-secondary">
-          Browse Found Items
+          Browse items
         </Link>
       </header>
 
@@ -178,9 +169,9 @@ export function ClaimsPage() {
                 <div className="alert alert-info stack" style={{ gap: '0.25rem' }}>
                   <div className="row">
                     <Lock size={14} aria-hidden="true" />
-                    <strong>Your Private Expected Details:</strong>
+                    <strong>Your private proof notes:</strong>
                   </div>
-                  <span>{secretsByItem[claim.itemId] || 'None recorded.'}</span>
+                  <span>{secretsByItem[claim.itemId] || 'None added.'}</span>
                 </div>
 
                 {claim.status === 'pending' ? (

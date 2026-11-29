@@ -130,18 +130,21 @@ export async function withTimeout<T>(
 }
 
 export function formatAIError(err: unknown): string {
+  if (import.meta.env.DEV && err) {
+    console.error(err);
+  }
   const msg = err instanceof Error ? err.message : String(err);
   const lower = msg.toLowerCase();
   if (lower.includes('quota') || lower.includes('429') || lower.includes('resource-exhausted')) {
-    return 'AI quota limit reached right now. Please use the manual fields or try again shortly.';
+    return 'The helper is busy right now. Please try again in a moment or use the manual option.';
   }
-  if (lower.includes('app check') || lower.includes('appcheck')) {
-    return 'App Check verification is required for cloud AI requests. Check your App Check configuration.';
+  if (lower.includes('api_not_enabled') || lower.includes('unavailable') || lower.includes('not supported') || lower.includes('firebase is not configured')) {
+    return 'Automatic check is not available on this device. You can use the manual option below.';
   }
-  if (lower.includes('api_not_enabled') || lower.includes('unavailable') || lower.includes('not supported')) {
-    return 'On-device AI is unavailable on this browser/device. Use the local manual option instead.';
+  if (lower.includes('consent')) {
+    return 'Please check the box to allow cloud help for Arabic or Darija searches.';
   }
-  return msg || 'AI request failed.';
+  return 'Something went wrong. Please try again.';
 }
 
 function getHybridModel(params: {
@@ -404,9 +407,7 @@ export async function parseNaturalLanguageSearch(
 ): Promise<SearchFilterIntent> {
   const hasArabicScript = /[\u0600-\u06FF]/.test(queryText);
   if (hasArabicScript && !options.arabicOrDarijaConsent) {
-    throw new Error(
-      'Arabic or Darija queries use cloud AI (ONLY_IN_CLOUD). Please check the consent box first.',
-    );
+    throw new Error('consent_required');
   }
 
   const mode =

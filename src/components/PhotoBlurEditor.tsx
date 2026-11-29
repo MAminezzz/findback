@@ -26,6 +26,7 @@ import {
   formatAIError,
   type SensitiveCheckResult,
 } from '../lib/aiTasks';
+import { toFriendlyError } from '../lib/errors';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { InferenceBadge } from './InferenceBadge';
 
@@ -87,7 +88,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
       setDims({ width: loaded.width, height: loaded.height });
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Failed to load photo.',
+        toFriendlyError(err, 'Please choose a valid PNG, JPEG, or WebP photo.'),
       );
     }
   };
@@ -99,11 +100,8 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
     setSensitiveResult(null);
     try {
       if (!isFirebaseConfigured) {
-        throw new Error(
-          'Firebase config is missing, so firebase/ai ONLY_ON_DEVICE cannot run yet.',
-        );
+        throw new Error('unavailable');
       }
-      // Check current in-memory canvas JPEG locally on device ONLY
       const temp = exportFlattenedJpeg(canvasRef.current);
       const res = await checkPhotoSensitiveDataOnDevice(
         temp.base64,
@@ -164,13 +162,13 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
     if (!canvasRef.current) return;
     if (sensitiveResult?.isIdOrBankCard) {
       setExportError(
-        'Publishing photos of ID documents or bank cards is not allowed.',
+        'Photos of ID cards or bank cards cannot be posted on FindBack.',
       );
       return;
     }
     if (!manualReviewed) {
       setExportError(
-        'Please review the photo and check the manual confirmation box first.',
+        'Please review the photo and check the confirmation box first.',
       );
       return;
     }
@@ -180,7 +178,10 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
       onPhotoApproved(flattened);
     } catch (err) {
       setExportError(
-        err instanceof Error ? err.message : 'Failed to export blurred image.',
+        toFriendlyError(
+          err,
+          'This photo is too large to save. Please try another photo.',
+        ),
       );
     }
   };
@@ -199,36 +200,34 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
   };
 
   return (
-    <section className="card stack" style={{ background: 'var(--bg)' }}>
+    <section className="surface-panel stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div className="row">
           <EyeOff size={18} aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-            Optional Photo (In-Memory Privacy Pipeline)
+          <h2 style={{ margin: 0, fontSize: '1.06rem' }}>
+            Optional Photo &amp; Privacy Blur
           </h2>
         </div>
         {bitmap && (
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary btn-sm"
             onClick={handleRemovePhoto}
           >
-            Remove Photo
+            Remove photo
           </button>
         )}
       </div>
 
       <p className="muted" style={{ margin: 0 }}>
-        Your original photo stays in browser memory only. Run the{' '}
-        <code className="mono">ONLY_ON_DEVICE</code> privacy check, drag on the
-        photo to blur faces/labels/cards, confirm manually, and export a new
-        EXIF-stripped JPEG thumbnail.
+        Your original photo stays on your device. Check it for private details,
+        drag over any sensitive areas to blur them, and confirm before saving.
       </p>
 
       <div>
         <label htmlFor="photo-upload-input" className="btn btn-secondary">
           <Upload size={16} aria-hidden="true" />
-          {bitmap ? 'Choose Another Photo' : 'Select Photo (Stays in Memory)'}
+          {bitmap ? 'Choose another photo' : 'Select a photo'}
         </label>
         <input
           id="photo-upload-input"
@@ -249,9 +248,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               onClick={() => void runOnDevicePrivacyCheck()}
             >
               <ShieldAlert size={16} aria-hidden="true" />
-              {checkingSensitive
-                ? 'Checking Locally...'
-                : '1. Check Sensitive Data (On-Device Only)'}
+              {checkingSensitive ? 'Checking photo...' : '1. Check photo privacy'}
             </button>
             <button
               type="button"
@@ -269,7 +266,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
                 resetApproval();
               }}
             >
-              Blur Center Box
+              Blur center
             </button>
             <button
               type="button"
@@ -281,7 +278,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               }}
             >
               <RotateCcw size={15} aria-hidden="true" />
-              Undo Blur
+              Undo
             </button>
             <button
               type="button"
@@ -293,7 +290,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               }}
             >
               <Eraser size={15} aria-hidden="true" />
-              Clear Blurs
+              Clear blurs
             </button>
           </div>
 
@@ -311,15 +308,15 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <strong>
                   {sensitiveResult.isIdOrBankCard
-                    ? 'Blocked: ID document or bank card detected'
+                    ? 'Cannot publish: ID document or bank card detected'
                     : sensitiveResult.hasSensitiveData
-                      ? 'Sensitive details detected — blur them below'
-                      : 'No obvious sensitive data flagged — manual review still required'}
+                      ? 'Private details spotted — please blur them below'
+                      : 'No obvious private details spotted — please still double-check'}
                 </strong>
                 <InferenceBadge source={sensitiveResult.inferenceSource} />
               </div>
               {sensitiveResult.detectedItems.length > 0 && (
-                <span>Detected: {sensitiveResult.detectedItems.join(', ')}</span>
+                <span>Found: {sensitiveResult.detectedItems.join(', ')}</span>
               )}
               <span>{sensitiveResult.advice}</span>
             </div>
@@ -329,8 +326,8 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
             <div className="alert alert-warn row">
               <AlertTriangle size={18} aria-hidden="true" />
               <span>
-                {sensitiveError} (Not sent to cloud AI — please inspect and blur
-                any sensitive regions manually below.)
+                Automatic privacy check isn&apos;t available on this device. Please
+                review the photo and blur any faces, cards, or numbers manually.
               </span>
             </div>
           )}
@@ -366,8 +363,8 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               }}
             />
             <span>
-              I manually reviewed this image, blurred any private info, and
-              confirm it is not an ID document or bank card.
+              I reviewed this photo, blurred any private details, and confirm it
+              is not an ID document or bank card.
             </span>
           </label>
 
@@ -380,12 +377,12 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
               disabled={!manualReviewed || Boolean(sensitiveResult?.isIdOrBankCard)}
               onClick={handleConfirmExport}
             >
-              2. Confirm &amp; Flatten Blurred Photo
+              2. Save blurred photo for post
             </button>
             {approvedImage && (
               <span className="badge badge-device">
                 <CheckCircle2 size={14} aria-hidden="true" />
-                Ready ({Math.round(approvedImage.byteSize / 1024)} KB EXIF-free JPEG)
+                Photo ready to share
               </span>
             )}
           </div>

@@ -1,10 +1,6 @@
 import { Link } from 'react-router-dom';
 import {
-  Activity,
-  ArrowRight,
   Camera,
-  Cloud,
-  Cpu,
   GitCompare,
   Lock,
   MessageSquare,
@@ -19,89 +15,72 @@ export function LandingPage() {
     <div className="stack" style={{ gap: '28px' }}>
       <section className="hero-shell">
         <div className="stack">
-          <span className="badge badge-device" style={{ alignSelf: 'flex-start' }}>
-            <Cpu size={14} aria-hidden="true" />
-            Firebase AI Logic &middot; Hybrid On-Device + Cloud
-          </span>
-
-          <h1 style={{ margin: 0, fontSize: 'clamp(1.9rem, 4.2vw, 2.75rem)', lineHeight: 1.12 }}>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 'clamp(1.95rem, 4.3vw, 2.8rem)',
+              lineHeight: 1.12,
+            }}
+          >
             Lost something?{' '}
             <span style={{ color: 'var(--primary)' }}>
               Find your way back to it.
             </span>
           </h1>
 
-          <p className="muted" style={{ margin: 0, maxWidth: '58ch', fontSize: '1.03rem' }}>
-            A calm, privacy-first lost-and-found platform built for university
-            students. Inspect sensitive photos locally with Gemini Nano before
-            uploading, rank matches smartly, verify true ownership, and chat
-            safely to arrange a campus handoff.
+          <p
+            className="muted"
+            style={{ margin: 0, maxWidth: '54ch', fontSize: '1.05rem' }}
+          >
+            Post lost or found items on campus, verify real owners safely, and
+            arrange a pickup.
           </p>
 
           <div className="row">
             <Link to="/browse" className="btn">
               <Search size={17} aria-hidden="true" />
-              Browse Campus Items
+              Browse items
             </Link>
             <Link to="/post" className="btn btn-secondary">
               <PlusCircle size={17} aria-hidden="true" />
-              Report Lost or Found
-            </Link>
-            <Link to="/diagnostics" className="btn btn-secondary">
-              <Activity size={17} aria-hidden="true" />
-              AI Diagnostics
+              Post an item
             </Link>
           </div>
 
-          <div className="row muted" style={{ fontSize: '0.84rem', gap: '16px' }}>
+          <div
+            className="row muted"
+            style={{ fontSize: '0.86rem', gap: '16px', paddingTop: '4px' }}
+          >
             <span className="row" style={{ gap: '6px' }}>
-              <Lock size={14} aria-hidden="true" />
-              0 raw photos uploaded
+              <Camera size={15} aria-hidden="true" />
+              Your photos are checked before they are shared
             </span>
             <span className="row" style={{ gap: '6px' }}>
-              <ShieldCheck size={14} aria-hidden="true" />
-              Owner-only proof secrets
+              <Lock size={15} aria-hidden="true" />
+              Only the finder sees private proof answers
             </span>
             <span className="row" style={{ gap: '6px' }}>
-              <MessageSquare size={14} aria-hidden="true" />
-              Verified 1:1 handoff chat
+              <MessageSquare size={15} aria-hidden="true" />
+              Safe chat after approval
             </span>
           </div>
         </div>
 
-        <aside className="hero-showcase stack" aria-label="Hybrid AI privacy pipeline">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: '0.96rem' }}>Hybrid AI Privacy Architecture</strong>
-            <span className="badge badge-cloud">Live Provenance</span>
-          </div>
-
+        <aside className="hero-showcase stack" aria-label="How FindBack keeps students safe">
           <div className="showcase-row">
             <div className="row" style={{ gap: '10px' }}>
               <span className="icon-medallion">
                 <Camera size={18} aria-hidden="true" />
               </span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Photo Privacy Check</div>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>Blocks IDs &amp; bank cards locally</div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                  Blur sensitive details
+                </div>
+                <div className="muted" style={{ fontSize: '0.82rem' }}>
+                  Review and blur faces or cards before posting
+                </div>
               </div>
             </div>
-            <span className="badge badge-device">ONLY_ON_DEVICE</span>
-          </div>
-
-          <div className="showcase-row">
-            <div className="row" style={{ gap: '10px' }}>
-              <span className="icon-medallion">
-                <GitCompare size={18} aria-hidden="true" />
-              </span>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Match Ranking (Max 20)</div>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>Public fields only, ranked tiers</div>
-              </div>
-            </div>
-            <span className="badge badge-cloud">
-              <Cloud size={12} aria-hidden="true" />
-              PREFER_IN_CLOUD
-            </span>
           </div>
 
           <div className="showcase-row">
@@ -110,34 +89,48 @@ export function LandingPage() {
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Questions &amp; Scam Shield</div>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>Never falls back to cloud</div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                  Verify true ownership
+                </div>
+                <div className="muted" style={{ fontSize: '0.82rem' }}>
+                  Claimants answer quick questions set by the finder
+                </div>
               </div>
             </div>
-            <span className="badge badge-device">ONLY_ON_DEVICE</span>
           </div>
 
-          <Link to="/privacy" className="row muted" style={{ fontSize: '0.86rem', justifyContent: 'flex-end' }}>
-            Read full Privacy &amp; Safety model
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
+          <div className="showcase-row">
+            <div className="row" style={{ gap: '10px' }}>
+              <span className="icon-medallion">
+                <MessageSquare size={18} aria-hidden="true" />
+              </span>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                  Meet up safely
+                </div>
+                <div className="muted" style={{ fontSize: '0.82rem' }}>
+                  Private chat opens only once a claim is accepted
+                </div>
+              </div>
+            </div>
+          </div>
         </aside>
       </section>
 
       <section className="stack">
-        <h2 style={{ margin: 0, fontSize: '1.35rem' }}>How FindBack Works in 3 Steps</h2>
+        <h2 style={{ margin: 0, fontSize: '1.35rem' }}>How it works</h2>
         <div className="grid-3">
           <Card className="card-interactive">
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <span className="icon-medallion">
                 <Camera size={20} aria-hidden="true" />
               </span>
-              <span className="badge badge-cloud">Step 1</span>
+              <span className="badge badge-cloud">1. Post</span>
             </div>
-            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Post Safely</h3>
+            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Post</h3>
             <p className="muted" style={{ margin: 0 }}>
-              Photos stay in browser memory for an <code className="mono">ONLY_ON_DEVICE</code>{' '}
-              check, manual canvas blur, and EXIF-free JPEG compression.
+              Describe what you lost or found, pick the campus area, and blur
+              any personal details in your photo.
             </p>
           </Card>
 
@@ -146,12 +139,12 @@ export function LandingPage() {
               <span className="icon-medallion">
                 <GitCompare size={20} aria-hidden="true" />
               </span>
-              <span className="badge badge-cloud">Step 2</span>
+              <span className="badge badge-cloud">2. Match</span>
             </div>
-            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Match Smartly</h3>
+            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Match</h3>
             <p className="muted" style={{ margin: 0 }}>
-              Search in natural language or let hybrid AI rank up to 20 active
-              opposite-type candidates with reasons and key differences.
+              Search in plain language or view smart match suggestions from any
+              item page.
             </p>
           </Card>
 
@@ -160,34 +153,15 @@ export function LandingPage() {
               <span className="icon-medallion">
                 <ShieldCheck size={20} aria-hidden="true" />
               </span>
-              <span className="badge badge-cloud">Step 3</span>
+              <span className="badge badge-cloud">3. Return safely</span>
             </div>
-            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Verify &amp; Return</h3>
+            <h3 style={{ margin: 0, fontSize: '1.08rem' }}>Return safely</h3>
             <p className="muted" style={{ margin: 0 }}>
-              Claimants answer finder questions. Real-time chat opens only after
-              approval, guarded by an on-device anti-scam shield.
+              Confirm ownership with quick questions, chat to pick a public
+              campus spot, and mark the item returned.
             </p>
           </Card>
         </div>
-      </section>
-
-      <section className="grid-2">
-        <Card>
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Honest AI Provenance Badges</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            Every AI action renders either <strong>Processed on your device</strong>{' '}
-            or <strong>Processed in the cloud</strong> directly from{' '}
-            <code className="mono">response.inferenceSource</code>. No badge is ever faked.
-          </p>
-        </Card>
-        <Card>
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Firestore Security &amp; App Check</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            Strict deny-by-default rules isolate <code className="mono">itemSecrets</code>{' '}
-            to owners, restrict claims to found items, and lock chats to the two
-            participants. <Link to="/privacy">Learn more</Link>.
-          </p>
-        </Card>
       </section>
     </div>
   );

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderHeart, PlusCircle, Trash2 } from 'lucide-react';
+import { FolderHeart, GitCompare, PlusCircle, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/useAuth';
 import { deleteItemPost, listItemsByOwner } from '../lib/firestore';
-import { EmptyState } from '../components/ui';
+import { toFriendlyError } from '../lib/errors';
+import { EmptyState, SignInGate } from '../components/ui';
 import type { Item } from '../types/models';
 
 export function MyPostsPage() {
@@ -24,7 +25,9 @@ export function MyPostsPage() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Failed to load posts.');
+          setError(
+            toFriendlyError(err, 'Could not load your posts. Please try again.'),
+          );
           setLoading(false);
         }
       });
@@ -39,23 +42,19 @@ export function MyPostsPage() {
       await deleteItemPost(itemId);
       setItems((prev) => prev.filter((i) => i.id !== itemId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete item.');
+      setError(
+        toFriendlyError(err, 'Could not delete this post. Please try again.'),
+      );
     }
   };
 
   if (!user) {
     return (
-      <section className="card stack">
-        <h1 style={{ margin: 0 }}>My Posts</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Sign in with Google to view, edit, or delete your lost and found posts.
-        </p>
-        <div>
-          <button type="button" className="btn" onClick={() => void signInWithGoogle()}>
-            Sign in with Google
-          </button>
-        </div>
-      </section>
+      <SignInGate
+        title="Sign in to continue"
+        description="Sign in with your Google account to view, edit, or delete your posts."
+        onSignIn={() => void signInWithGoogle()}
+      />
     );
   }
 
@@ -67,15 +66,15 @@ export function MyPostsPage() {
             <FolderHeart size={20} aria-hidden="true" />
           </span>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>My Posts</h1>
+            <h1 style={{ margin: 0, fontSize: '1.45rem' }}>My posts</h1>
             <p className="muted" style={{ margin: 0 }}>
-              Edit details, mark items as returned, or delete your listings.
+              Manage your lost and found listings or check possible matches.
             </p>
           </div>
         </div>
         <Link to="/post" className="btn">
           <PlusCircle size={16} aria-hidden="true" />
-          Post New Item
+          Post an item
         </Link>
       </header>
 
@@ -86,10 +85,10 @@ export function MyPostsPage() {
         <EmptyState
           icon={<FolderHeart size={22} aria-hidden="true" />}
           title="No posts yet"
-          description="You have not posted any lost or found items yet."
+          description="You haven't posted any lost or found items yet."
           action={
             <Link to="/post" className="btn">
-              Create your first post
+              Post your first item
             </Link>
           }
         />
@@ -99,7 +98,11 @@ export function MyPostsPage() {
         {items.map((item) => (
           <article key={item.id} className="card stack">
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <span className={item.type === 'found' ? 'badge badge-device' : 'badge badge-warn'}>
+              <span
+                className={
+                  item.type === 'found' ? 'badge badge-found' : 'badge badge-lost'
+                }
+              >
                 {item.type}
               </span>
               <span className="badge badge-muted">{item.status}</span>
@@ -112,8 +115,17 @@ export function MyPostsPage() {
             </p>
             <div className="row">
               <Link to={`/items/${item.id}`} className="btn btn-secondary">
-                View / Edit
+                View / edit
               </Link>
+              {item.status === 'active' && (
+                <Link
+                  to={`/matches?itemId=${item.id}`}
+                  className="btn btn-secondary"
+                >
+                  <GitCompare size={15} aria-hidden="true" />
+                  Matches
+                </Link>
+              )}
               <button
                 type="button"
                 className="btn btn-danger"

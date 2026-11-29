@@ -18,8 +18,10 @@ import {
   STATIC_QUESTION_TEMPLATES,
   suggestOwnershipQuestionsOnDevice,
 } from '../lib/aiTasks';
+import { toFriendlyError } from '../lib/errors';
 import { PhotoBlurEditor } from '../components/PhotoBlurEditor';
 import { InferenceBadge } from '../components/InferenceBadge';
+import { SignInGate } from '../components/ui';
 import type { ItemCategory, ItemType } from '../types/models';
 
 const CATEGORIES: ItemCategory[] = [
@@ -68,22 +70,11 @@ export function PostItemPage() {
 
   if (!user) {
     return (
-      <section className="card stack">
-        <h1 style={{ margin: 0 }}>Post a Lost or Found Item</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Sign in with your Google account to post an item, protect photos locally,
-          and manage ownership claims.
-        </p>
-        <div>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => void signInWithGoogle()}
-          >
-            Sign in with Google
-          </button>
-        </div>
-      </section>
+      <SignInGate
+        title="Sign in to continue"
+        description="Sign in with your Google account to post a lost or found item on campus."
+        onSignIn={() => void signInWithGoogle()}
+      />
     );
   }
 
@@ -112,7 +103,7 @@ export function PostItemPage() {
   const handleSuggestQuestions = async () => {
     setAiQError(null);
     if (title.trim().length < 3) {
-      setAiQError('Enter a short title first so the on-device model has context.');
+      setAiQError('Enter a short title first so we can suggest helpful questions.');
       return;
     }
     setAiQLoading(true);
@@ -126,7 +117,7 @@ export function PostItemPage() {
       setAiQRan(true);
     } catch (err) {
       setAiQError(
-        `${formatAIError(err)} You can insert static templates below instead.`,
+        `${formatAIError(err)} You can insert suggested templates below.`,
       );
     } finally {
       setAiQLoading(false);
@@ -171,7 +162,9 @@ export function PostItemPage() {
       });
       navigate(`/items/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to publish post.');
+      setError(
+        toFriendlyError(err, 'Could not publish your post. Please try again.'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -181,10 +174,10 @@ export function PostItemPage() {
     <form className="stack" onSubmit={(e) => void handleSubmit(e)}>
       <div className="card stack">
         <div>
-          <h1 style={{ margin: 0 }}>Post a Lost or Found Item</h1>
+          <h1 style={{ margin: 0 }}>Post an item</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Follow the 3 guided steps. Photos are checked locally and blurred before
-            any upload.
+            Share what you lost or found. Avoid posting phone numbers, email
+            addresses, or ID numbers.
           </p>
         </div>
 
@@ -196,7 +189,7 @@ export function PostItemPage() {
             className={`step-pill ${step === 1 ? 'active' : step > 1 ? 'done' : ''}`}
             onClick={() => setStep(1)}
           >
-            <span>1. Type &amp; Photo Privacy</span>
+            <span>1. Type &amp; photo</span>
           </button>
           <button
             type="button"
@@ -205,7 +198,7 @@ export function PostItemPage() {
             className={`step-pill ${step === 2 ? 'active' : step > 2 ? 'done' : ''}`}
             onClick={() => setStep(2)}
           >
-            <span>2. Details &amp; AI Draft</span>
+            <span>2. Item details</span>
           </button>
           <button
             type="button"
@@ -214,7 +207,7 @@ export function PostItemPage() {
             className={`step-pill ${step === 3 ? 'active' : ''}`}
             onClick={() => setStep(3)}
           >
-            <span>3. Verify &amp; Review</span>
+            <span>3. Verify &amp; review</span>
           </button>
         </div>
 
@@ -224,7 +217,7 @@ export function PostItemPage() {
           <div className="stack">
             <div className="grid-2">
               <div className="field">
-                <label htmlFor="post-type">Post Type</label>
+                <label htmlFor="post-type">Post type</label>
                 <select
                   id="post-type"
                   className="select"
@@ -257,7 +250,7 @@ export function PostItemPage() {
 
             <div className="row" style={{ justifyContent: 'flex-end' }}>
               <button type="button" className="btn" onClick={() => setStep(2)}>
-                Next: Item Details
+                Next: Item details
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -269,7 +262,7 @@ export function PostItemPage() {
             {approvedPhoto && (
               <div className="alert alert-info stack" style={{ gap: '0.6rem' }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <strong>AI Editable Draft from Approved Photo</strong>
+                  <strong>Draft details from your photo (always editable)</strong>
                   {aiDescRan && <InferenceBadge source={aiDescSource} />}
                 </div>
                 <div className="row">
@@ -281,8 +274,8 @@ export function PostItemPage() {
                   >
                     <Sparkles size={16} aria-hidden="true" />
                     {aiDescLoading
-                      ? 'Generating Editable Draft...'
-                      : 'AI Fill Editable Details'}
+                      ? 'Drafting details...'
+                      : 'Fill details from photo'}
                   </button>
                 </div>
               </div>
@@ -290,7 +283,7 @@ export function PostItemPage() {
             {aiDescError && <div className="alert alert-warn">{aiDescError}</div>}
 
             <div className="field">
-              <label htmlFor="post-title">Title (Always Editable)</label>
+              <label htmlFor="post-title">Title</label>
               <input
                 id="post-title"
                 className="input"
@@ -305,7 +298,7 @@ export function PostItemPage() {
 
             <div className="grid-3">
               <div className="field">
-                <label htmlFor="post-color">Primary Color</label>
+                <label htmlFor="post-color">Primary color</label>
                 <input
                   id="post-color"
                   className="input"
@@ -318,7 +311,7 @@ export function PostItemPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="post-area">Approximate Campus Area</label>
+                <label htmlFor="post-area">Approximate campus area</label>
                 <input
                   id="post-area"
                   className="input"
@@ -332,7 +325,7 @@ export function PostItemPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="post-date">Date Lost / Found</label>
+                <label htmlFor="post-date">Date</label>
                 <input
                   id="post-date"
                   type="date"
@@ -345,7 +338,7 @@ export function PostItemPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="post-description">Description (Always Editable)</label>
+              <label htmlFor="post-description">Description</label>
               <textarea
                 id="post-description"
                 className="textarea"
@@ -369,7 +362,7 @@ export function PostItemPage() {
                 Back
               </button>
               <button type="button" className="btn" onClick={() => setStep(3)}>
-                Next: Verification &amp; Review
+                Next: Verify &amp; review
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -379,14 +372,13 @@ export function PostItemPage() {
         {step === 3 && (
           <div className="stack">
             {type === 'found' && (
-              <section className="card stack" style={{ background: 'var(--surface-muted)' }}>
+              <section className="surface-panel stack">
                 <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-                  Ownership Verification (Found Items)
+                  Ownership verification
                 </h2>
                 <p className="muted" style={{ margin: 0 }}>
-                  Public questions are shown to claimants. Private expected details
-                  live in <code className="mono">itemSecrets</code> and are readable
-                  only by you.
+                  Ask claimants a couple of questions. Your private proof notes
+                  below are visible only to you.
                 </p>
 
                 <div className="row">
@@ -397,16 +389,14 @@ export function PostItemPage() {
                     onClick={() => void handleSuggestQuestions()}
                   >
                     <Sparkles size={15} aria-hidden="true" />
-                    {aiQLoading
-                      ? 'Suggesting On-Device...'
-                      : 'Suggest Questions (On-Device Only)'}
+                    {aiQLoading ? 'Suggesting...' : 'Suggest questions'}
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary"
                     onClick={() => setQuestions([...STATIC_QUESTION_TEMPLATES])}
                   >
-                    Use Manual Templates
+                    Use sample templates
                   </button>
                   {aiQRan && <InferenceBadge source={aiQSource} />}
                 </div>
@@ -414,15 +404,15 @@ export function PostItemPage() {
 
                 <div className="stack" style={{ gap: '0.5rem' }}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
-                    <strong>Public Verification Questions (max 5)</strong>
+                    <strong>Public questions for claimants (max 5)</strong>
                     {questions.length < 5 && (
                       <button
                         type="button"
-                        className="btn btn-secondary"
+                        className="btn btn-secondary btn-sm"
                         onClick={() => setQuestions((prev) => [...prev, ''])}
                       >
                         <PlusCircle size={15} aria-hidden="true" />
-                        Add Question
+                        Add question
                       </button>
                     )}
                   </div>
@@ -459,14 +449,14 @@ export function PostItemPage() {
 
                 <div className="field">
                   <label htmlFor="post-secret">
-                    Private Expected Details (Only Visible to You)
+                    Private proof notes (only you can see this)
                   </label>
                   <textarea
                     id="post-secret"
                     className="textarea"
                     rows={2}
                     maxLength={2000}
-                    placeholder="e.g., Green star sticker inside the case, keychain has 3 keys..."
+                    placeholder="e.g., Green star sticker inside the case, 3 keys on the ring..."
                     value={expectedDetails}
                     onChange={(e) => setExpectedDetails(e.target.value)}
                   />
@@ -477,10 +467,10 @@ export function PostItemPage() {
             <section className="alert alert-info stack" style={{ gap: '0.45rem' }}>
               <div className="row">
                 <CheckCircle2 size={17} aria-hidden="true" />
-                <strong>Review Before Publishing</strong>
+                <strong>Review before publishing</strong>
               </div>
               <div>
-                <strong>Type:</strong> {type.toUpperCase()} &middot;{' '}
+                <strong>Type:</strong> {type} &middot;{' '}
                 <strong>Category:</strong> {category} &middot;{' '}
                 <strong>Color:</strong> {color || '(missing)'}
               </div>
@@ -488,13 +478,11 @@ export function PostItemPage() {
                 <strong>Title:</strong> {title || '(missing)'}
               </div>
               <div>
-                <strong>Area &amp; Date:</strong> {campusArea || '(missing)'} &middot; {date}
+                <strong>Area &amp; date:</strong> {campusArea || '(missing)'} &middot; {date}
               </div>
               <div>
                 <strong>Photo:</strong>{' '}
-                {approvedPhoto
-                  ? `Blurred EXIF-free JPEG (${Math.round(approvedPhoto.byteSize / 1024)} KB)`
-                  : 'No photo attached'}
+                {approvedPhoto ? 'Blurred photo attached' : 'No photo attached'}
               </div>
             </section>
 
@@ -508,7 +496,7 @@ export function PostItemPage() {
                 Back
               </button>
               <button type="submit" className="btn" disabled={submitting}>
-                {submitting ? 'Publishing...' : 'Publish Item'}
+                {submitting ? 'Publishing...' : 'Publish item'}
               </button>
             </div>
           </div>

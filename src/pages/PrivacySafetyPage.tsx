@@ -1,8 +1,6 @@
 import {
   Camera,
-  Cpu,
   Database,
-  KeyRound,
   Lock,
   MessageSquareWarning,
   ShieldCheck,
@@ -19,8 +17,8 @@ export function PrivacySafetyPage() {
           <h1 style={{ margin: 0 }}>Privacy &amp; Safety</h1>
         </div>
         <p className="muted" style={{ margin: 0 }}>
-          FindBack is designed for campus communities with strict on-device privacy
-          boundaries, honest AI provenance badges, and verified handoffs.
+          How FindBack protects your photos, private answers, and conversations on
+          campus.
         </p>
       </Card>
 
@@ -29,51 +27,23 @@ export function PrivacySafetyPage() {
           <div className="row">
             <Database size={20} aria-hidden="true" />
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              Data Storage &amp; Chat Notice
+              Where Your Data Is Stored
             </h2>
           </div>
           <ul className="muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
             <li>
-              Public posts, claims, and chat messages are stored in{' '}
-              <strong>Cloud Firestore</strong> under Firebase Security Rules.
+              Posts, claims, and chat messages are stored in{' '}
+              <strong>Firestore</strong> so you can view them across devices.
             </li>
             <li>
               <strong>Chat is not end-to-end encrypted.</strong> Only the two
-              chat participants (finder and accepted claimant) can read or write
-              messages via Firestore rules, and you can block or report any chat.
+              people in a handoff chat (the finder and the approved owner) have
+              access to read or send messages, and you can block or report a chat
+              anytime.
             </li>
             <li>
-              Never store emails, phone numbers, or student IDs in public posts.
-            </li>
-          </ul>
-        </Card>
-
-        <Card>
-          <div className="row">
-            <Cpu size={20} aria-hidden="true" />
-            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              Hybrid AI Policy (On-Device vs Cloud)
-            </h2>
-          </div>
-          <ul className="muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
-            <li>
-              <strong>Strictly On-Device (ONLY_ON_DEVICE):</strong> photo
-              sensitive-data checks, ownership question suggestions, and chat scam
-              warnings. If unavailable, content is <strong>never</strong> sent to
-              cloud AI.
-            </li>
-            <li>
-              <strong>Local First (PREFER_ON_DEVICE):</strong> describing a
-              user-approved blurred photo and parsing English search queries.
-            </li>
-            <li>
-              <strong>Cloud First (PREFER_IN_CLOUD):</strong> ranking up to 20
-              opposite-type public item summaries (never private{' '}
-              <code className="mono">itemSecrets</code>).
-            </li>
-            <li>
-              <strong>Cloud with Consent (ONLY_IN_CLOUD):</strong> Arabic or Darija
-              search queries only after explicit opt-in.
+              Never include phone numbers, emails, or student ID numbers in
+              public item descriptions.
             </li>
           </ul>
         </Card>
@@ -82,29 +52,56 @@ export function PrivacySafetyPage() {
           <div className="row">
             <Camera size={20} aria-hidden="true" />
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              In-Memory Photo Privacy Pipeline
+              Photo Checks &amp; Blurring
             </h2>
           </div>
           <p className="muted" style={{ margin: 0 }}>
-            Selected photos stay in browser memory only. You run the local
-            sensitive-data check, manually blur any faces, labels, or cards on a
-            canvas, confirm review, and export a fresh compressed JPEG with EXIF/GPS
-            metadata stripped. Photos of ID documents or bank cards are blocked.
+            Your selected photo stays on your device while it is checked and
+            edited. You can blur faces, cards, or name tags before sharing, and
+            hidden camera location details are removed before the final image is
+            saved. Photos of ID cards or bank cards are not allowed.
           </p>
+        </Card>
+
+        <Card>
+          <div className="row">
+            <MessageSquareWarning size={20} aria-hidden="true" />
+            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+              What Happens On-Device vs in the Cloud
+            </h2>
+          </div>
+          <ul className="muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
+            <li>
+              <strong>Always on your device:</strong> checking private photos for
+              sensitive info, suggesting proof questions, and scanning chat
+              messages for scam signs. If your browser cannot run these checks,
+              private text and unapproved photos are never sent to the cloud.
+            </li>
+            <li>
+              <strong>In the cloud when needed:</strong> matching public item
+              summaries (never private proof notes) and translating Arabic or
+              Darija searches when you opt in.
+            </li>
+            <li>
+              Every automated suggestion shows a label:{' '}
+              <strong>Processed on your device</strong> or{' '}
+              <strong>Processed in the cloud</strong>.
+            </li>
+          </ul>
         </Card>
 
         <Card>
           <div className="row">
             <Smartphone size={20} aria-hidden="true" />
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              Mobile &amp; Unsupported Browsers
+              Works on Phones &amp; Any Browser
             </h2>
           </div>
           <p className="muted" style={{ margin: 0 }}>
-            On mobile phones and browsers without Chrome Gemini Nano, cloud
-            features (search, match ranking, posting, claims, and chat) continue
-            to work normally, while local-only features present manual blur tools,
-            manual question templates, and static chat safety tips.
+            Posting items, browsing, searching, matching, claims, and chats work
+            normally on mobile phones and every browser. When your device does not
+            support built-in AI helpers, you still have the manual blur brush,
+            example proof questions, and clear meetup safety reminders.
           </p>
         </Card>
 
@@ -116,41 +113,21 @@ export function PrivacySafetyPage() {
             </h2>
           </div>
           <ul className="muted" style={{ margin: 0, paddingLeft: '1.2rem' }}>
-            <li>Meet in daylight at a busy campus desk (library, student union).</li>
-            <li>Never pay deposits, gift cards, or send SMS/OTP verification codes.</li>
-            <li>Use Block and Report immediately if anything feels suspicious.</li>
+            <li>
+              Meet during the day at a busy campus desk (library reception,
+              student union, or campus security).
+            </li>
+            <li>
+              Never pay a fee, buy gift cards, or share verification codes to get
+              an item back.
+            </li>
+            <li>
+              If anyone asks for money or acts suspicious, block and report the
+              chat right away.
+            </li>
           </ul>
         </Card>
-
-        <Card>
-          <div className="row">
-            <KeyRound size={20} aria-hidden="true" />
-            <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-              API Key &amp; App Check Security
-            </h2>
-          </div>
-          <p className="muted" style={{ margin: 0 }}>
-            FindBack contains zero Gemini API keys in source code. The Firebase
-            web config is public client metadata restricted by HTTP referrer to{' '}
-            <code className="mono">maminezzz.github.io</code> and enforced with
-            Firebase App Check (<code className="mono">ReCaptchaEnterpriseProvider</code>).
-          </p>
-        </Card>
       </div>
-
-      <Card>
-        <div className="row">
-          <MessageSquareWarning size={20} aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-            Always Verify Provenance Badges
-          </h2>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          Every AI output renders either <strong>Processed on your device</strong>{' '}
-          or <strong>Processed in the cloud</strong> directly from{' '}
-          <code className="mono">response.inferenceSource</code>.
-        </p>
-      </Card>
     </div>
   );
 }
