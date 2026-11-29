@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Flag,
   MessageSquare,
+  MoreVertical,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -45,6 +46,7 @@ export function ChatsPage() {
   const [scamResult, setScamResult] = useState<ScamCheckResult | null>(null);
   const [scamError, setScamError] = useState<string | null>(null);
 
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('');
 
@@ -86,7 +88,7 @@ export function ChatsPage() {
   if (!user) {
     return (
       <section className="card stack">
-        <h1 style={{ margin: 0 }}>Chats</h1>
+        <h1 style={{ margin: 0 }}>Safe Handoff Chats</h1>
         <p className="muted" style={{ margin: 0 }}>
           Sign in with Google to chat with a finder or claimant after a claim is
           accepted.
@@ -150,6 +152,7 @@ export function ChatsPage() {
   const handleBlockChat = async () => {
     if (!activeChat) return;
     setError(null);
+    setActionsOpen(false);
     try {
       await blockChat(activeChat.id, user.uid);
       setChats((prev) =>
@@ -168,6 +171,7 @@ export function ChatsPage() {
   const handleMarkReturned = async () => {
     if (!activeChat) return;
     setError(null);
+    setActionsOpen(false);
     try {
       await markItemReturnedAndCloseChat(activeChat);
       setChats((prev) =>
@@ -205,8 +209,15 @@ export function ChatsPage() {
   return (
     <div className="stack">
       <div className="row">
-        <MessageSquare size={22} aria-hidden="true" />
-        <h1 style={{ margin: 0 }}>Safe Handoff Chats</h1>
+        <span className="icon-medallion">
+          <MessageSquare size={20} aria-hidden="true" />
+        </span>
+        <div>
+          <h1 style={{ margin: 0 }}>Safe Handoff Chats</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Real-time 1:1 messaging guarded by participant rules and an on-device scam shield.
+          </p>
+        </div>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}
@@ -234,6 +245,7 @@ export function ChatsPage() {
                   setActiveChatId(chat.id);
                   setScamResult(null);
                   setScamError(null);
+                  setActionsOpen(false);
                 }}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -251,10 +263,18 @@ export function ChatsPage() {
                   <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
                     {activeChat.itemTitle}
                   </h2>
-                  <span className="muted">Status: {activeChat.status}</span>
+                  <span
+                    className={
+                      activeChat.status === 'open'
+                        ? 'badge badge-device'
+                        : 'badge badge-danger'
+                    }
+                  >
+                    {activeChat.status.toUpperCase()}
+                  </span>
                 </div>
 
-                <div className="row">
+                <div className="row" style={{ position: 'relative' }}>
                   {activeChat.status === 'open' &&
                     activeChat.finderUid === user.uid && (
                       <button
@@ -266,24 +286,45 @@ export function ChatsPage() {
                         Mark Returned
                       </button>
                     )}
-                  {activeChat.status === 'open' && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => void handleBlockChat()}
-                    >
-                      <Ban size={15} aria-hidden="true" />
-                      Block
-                    </button>
-                  )}
+
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => setShowReport((v) => !v)}
+                    aria-label="Safety actions menu"
+                    aria-expanded={actionsOpen}
+                    onClick={() => setActionsOpen((o) => !o)}
                   >
-                    <Flag size={15} aria-hidden="true" />
-                    Report
+                    <MoreVertical size={16} aria-hidden="true" />
+                    Safety Menu
                   </button>
+
+                  {actionsOpen && (
+                    <div className="user-menu-dropdown" role="menu">
+                      {activeChat.status === 'open' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="menu-item menu-item-danger"
+                          onClick={() => void handleBlockChat()}
+                        >
+                          <Ban size={15} aria-hidden="true" />
+                          Block Chat
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setShowReport((v) => !v);
+                          setActionsOpen(false);
+                        }}
+                      >
+                        <Flag size={15} aria-hidden="true" />
+                        Report Chat
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -310,7 +351,7 @@ export function ChatsPage() {
                 </form>
               )}
 
-              <div className="alert alert-warn stack" style={{ gap: '0.4rem' }}>
+              <div className="alert alert-warn stack" style={{ gap: '0.45rem' }}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
                   <div className="row">
                     <ShieldAlert size={16} aria-hidden="true" />
@@ -368,12 +409,12 @@ export function ChatsPage() {
               <div
                 className="stack"
                 style={{
-                  minHeight: '220px',
-                  maxHeight: '360px',
+                  minHeight: '240px',
+                  maxHeight: '380px',
                   overflowY: 'auto',
-                  padding: '0.75rem',
+                  padding: '12px',
                   border: '1px solid var(--border)',
-                  borderRadius: '10px',
+                  borderRadius: '14px',
                   background: 'var(--bg)',
                 }}
                 aria-live="polite"
@@ -391,12 +432,15 @@ export function ChatsPage() {
                         key={msg.id}
                         style={{
                           alignSelf: isMine ? 'flex-end' : 'flex-start',
-                          maxWidth: '80%',
-                          padding: '0.55rem 0.85rem',
-                          borderRadius: '12px',
+                          maxWidth: '82%',
+                          padding: '10px 14px',
+                          borderRadius: isMine
+                            ? '16px 16px 4px 16px'
+                            : '16px 16px 16px 4px',
                           background: isMine ? 'var(--primary)' : 'var(--surface)',
                           color: isMine ? '#fff' : 'var(--text)',
                           border: isMine ? 'none' : '1px solid var(--border)',
+                          boxShadow: 'var(--shadow)',
                         }}
                       >
                         <div style={{ whiteSpace: 'pre-wrap' }}>{msg.text}</div>
@@ -404,9 +448,10 @@ export function ChatsPage() {
                           style={{
                             fontSize: '0.72rem',
                             opacity: 0.78,
-                            marginTop: '0.2rem',
+                            marginTop: '4px',
                           }}
                         >
+                          {isMine ? 'You' : 'Campus Member'} &middot;{' '}
                           {new Date(msg.createdAt).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -422,7 +467,7 @@ export function ChatsPage() {
                 <form className="row" onSubmit={(e) => void handleSend(e)}>
                   <input
                     className="input"
-                    style={{ flex: 1 }}
+                    style={{ flex: '1 1 200px', minWidth: 0 }}
                     aria-label="Chat message"
                     maxLength={1000}
                     placeholder="Suggest a public campus spot and time..."

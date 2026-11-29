@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { InferenceSource } from 'firebase/ai';
-import { RotateCcw, Search, Sparkles } from 'lucide-react';
+import { Eye, RotateCcw, Search, Sparkles } from 'lucide-react';
 import { listRecentItems } from '../lib/firestore';
+import { FICTIONAL_DEMO_ITEMS } from '../data/demoItems';
 import { formatAIError, parseNaturalLanguageSearch } from '../lib/aiTasks';
 import {
   DEFAULT_SEARCH_FILTERS,
@@ -26,8 +27,17 @@ const CATEGORIES: Array<ItemCategory | 'all'> = [
   'other',
 ];
 
+const QUICK_AREAS = [
+  '',
+  'Science Library',
+  'Engineering Building',
+  'Cafeteria',
+  'Student Center',
+];
+
 export function BrowsePage() {
   const [items, setItems] = useState<Item[]>([]);
+  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -43,6 +53,7 @@ export function BrowsePage() {
   const [aiError, setAiError] = useState<string | null>(null);
 
   const loadItems = () => {
+    setDemoMode(false);
     setLoading(true);
     setLoadError(null);
     void listRecentItems(100)
@@ -84,9 +95,10 @@ export function BrowsePage() {
     };
   }, []);
 
+  const displayedSource = demoMode ? FICTIONAL_DEMO_ITEMS : items;
   const filteredItems = useMemo(
-    () => filterItems(items, filters),
-    [items, filters],
+    () => filterItems(displayedSource, filters),
+    [displayedSource, filters],
   );
 
   const handleAiSearch = async (e: FormEvent) => {
@@ -120,11 +132,46 @@ export function BrowsePage() {
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1 style={{ margin: 0 }}>Browse &amp; Search Campus Items</h1>
-        <Link to="/post" className="btn">
-          Post Lost / Found Item
-        </Link>
+        <div>
+          <h1 style={{ margin: 0 }}>Browse &amp; Search Campus Items</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Filter by type, campus area, color, or describe what you lost in natural language.
+          </p>
+        </div>
+        <div className="row">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              if (demoMode) {
+                loadItems();
+              } else {
+                setDemoMode(true);
+                setLoadError(null);
+                setLoading(false);
+              }
+            }}
+          >
+            <Eye size={16} aria-hidden="true" />
+            {demoMode ? 'Show Live Firestore Items' : 'Preview Fictional Demo'}
+          </button>
+          <Link to="/post" className="btn">
+            Post Lost / Found Item
+          </Link>
+        </div>
       </div>
+
+      {demoMode && (
+        <div className="alert alert-warn row" style={{ justifyContent: 'space-between' }}>
+          <span>
+            Showing <strong>fictional local demo items</strong> for UI preview.
+            These are not stored in Firestore.
+          </span>
+          <button type="button" className="btn btn-secondary" onClick={loadItems}>
+            Switch to Live Data
+          </button>
+        </div>
+      )}
 
       <form className="card stack" onSubmit={(e) => void handleAiSearch(e)}>
         <div className="field">
@@ -135,7 +182,7 @@ export function BrowsePage() {
             <input
               id="browse-nl-query"
               className="input"
-              style={{ flex: 1, minWidth: '220px' }}
+              style={{ flex: '1 1 240px', minWidth: 0 }}
               placeholder="e.g., I lost a black backpack near the library yesterday"
               value={filters.queryText}
               onChange={(e) =>
@@ -167,6 +214,34 @@ export function BrowsePage() {
               Reset
             </button>
           </div>
+        </div>
+
+        <div className="row" style={{ gap: '8px' }}>
+          {(['all', 'lost', 'found'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={filters.type === t ? 'chip active' : 'chip'}
+              onClick={() => setFilters((prev) => ({ ...prev, type: t }))}
+            >
+              {t === 'all' ? 'All Types' : t === 'lost' ? 'Lost Only' : 'Found Only'}
+            </button>
+          ))}
+          {QUICK_AREAS.filter(Boolean).map((area) => (
+            <button
+              key={area}
+              type="button"
+              className={filters.campusArea === area ? 'chip active' : 'chip'}
+              onClick={() =>
+                setFilters((prev) => ({
+                  ...prev,
+                  campusArea: prev.campusArea === area ? '' : area,
+                }))
+              }
+            >
+              {area}
+            </button>
+          ))}
         </div>
 
         <label className="row" style={{ cursor: 'pointer', fontSize: '0.9rem' }}>
@@ -297,12 +372,24 @@ export function BrowsePage() {
         </div>
       </form>
 
-      {loadError && (
+      {loadError && !demoMode && (
         <div className="alert alert-danger row" style={{ justifyContent: 'space-between' }}>
           <span>{loadError}</span>
-          <button type="button" className="btn btn-secondary" onClick={loadItems}>
-            Retry
-          </button>
+          <div className="row">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setDemoMode(true);
+                setLoadError(null);
+              }}
+            >
+              Preview Demo Data
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={loadItems}>
+              Retry
+            </button>
+          </div>
         </div>
       )}
 
@@ -317,18 +404,30 @@ export function BrowsePage() {
         <EmptyState
           icon={<Search size={22} aria-hidden="true" />}
           title="No matching items found"
-          description="Try widening your filters or post a lost/found report so campus members can match with you."
+          description="Try widening your filters, preview fictional demo items, or post a lost/found report."
           action={
-            <Link to="/post" className="btn">
-              Post Lost / Found Item
-            </Link>
+            <div className="row">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setDemoMode(true);
+                  setFilters(DEFAULT_SEARCH_FILTERS);
+                }}
+              >
+                Preview Demo Items
+              </button>
+              <Link to="/post" className="btn">
+                Post Lost / Found Item
+              </Link>
+            </div>
           }
         />
       )}
 
       <div className="grid-2">
         {filteredItems.map((item) => (
-          <ItemCard key={item.id} item={item} />
+          <ItemCard key={item.id} item={item} isDemoPreview={demoMode} />
         ))}
       </div>
     </div>

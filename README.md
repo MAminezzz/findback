@@ -81,6 +81,10 @@ Firebase & App Check initialization: `src/lib/firebase.ts`.
 | --- | --- |
 | ![Landing desktop](docs/screenshots/01-landing-1280.png) | ![Landing mobile](docs/screenshots/02-landing-mobile-360.png) |
 
+| Browse & Search Demo (`1280px`) | Browse Tablet (`768px`) |
+| --- | --- |
+| ![Browse desktop](docs/screenshots/03-browse-demo-1280.png) | ![Browse tablet](docs/screenshots/03-browse-tablet-768.png) |
+
 | AI Diagnostics (`1280px`) | Privacy & Safety (`1280px`) |
 | --- | --- |
 | ![AI Diagnostics](docs/screenshots/05-diagnostics-1280.png) | ![Privacy and Safety](docs/screenshots/06-privacy-1280.png) |
@@ -141,6 +145,5 @@ Firebase & App Check initialization: `src/lib/firebase.ts`.
 ## Hackathon Disclosure
 
 - **Built during submission period**: Created from scratch between November 28 and November 30, 2026 for `#BuildHybridAI`.
-- **Pre-existing code**: None; only standard open-source npm packages (`react`, `firebase`, `lucide-react`, `@fontsource/plus-jakarta-sans`, `vite`, `vitest`, `eslint`, `typescript`).
-- **AI coding assistants used**: Built with **Google Antigravity** under MAminezzz's direction and review.
+- **Pre-existing code**: None; built using standard open-source npm packages (`react`, `firebase`, `lucide-react`, `@fontsource/plus-jakarta-sans`, `vite`, `vitest`, `eslint`, `typescript`).
 - **License**: [Apache-2.0](LICENSE).

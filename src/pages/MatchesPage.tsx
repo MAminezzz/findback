@@ -130,17 +130,22 @@ export function MatchesPage() {
     <div className="stack">
       <section className="card stack">
         <div className="row">
-          <GitCompare size={22} aria-hidden="true" />
-          <h1 style={{ margin: 0 }}>AI Match Suggestions</h1>
+          <span className="icon-medallion">
+            <GitCompare size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h1 style={{ margin: 0 }}>AI Match Suggestions</h1>
+            <p className="muted" style={{ margin: 0 }}>
+              Pre-filters up to 20 active opposite-type candidates, then ranks using public fields only.
+            </p>
+          </div>
         </div>
 
         <div className="alert alert-info row">
           <ShieldAlert size={18} aria-hidden="true" />
           <span>
-            Pre-filters up to 20 active opposite-type items in Firestore, then ranks
-            candidates using <strong>public fields only</strong> (never private{' '}
-            <code className="mono">itemSecrets</code>).{' '}
-            <strong>A match suggestion never proves ownership.</strong>
+            Private <code className="mono">itemSecrets</code> are never shared
+            with match ranking. <strong>A match suggestion never proves ownership.</strong>
           </span>
         </div>
 
@@ -211,8 +216,14 @@ export function MatchesPage() {
         {ranked.map((match) => {
           const cand = candidateMap.get(match.itemId);
           if (!cand) return null;
+          const meterClass =
+            match.tier === 'strong'
+              ? 'meter-fill-strong'
+              : match.tier === 'possible'
+                ? 'meter-fill-possible'
+                : 'meter-fill-weak';
           return (
-            <article key={match.itemId} className="card stack">
+            <article key={match.itemId} className="card card-interactive stack">
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <span
                   className={
@@ -235,25 +246,29 @@ export function MatchesPage() {
                 <span className="muted">{cand.date}</span>
               </div>
 
-              <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+              <div className="meter-track" aria-label={`Match confidence: ${match.tier}`}>
+                <div className={meterClass} />
+              </div>
+
+              <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
                 <Link to={`/items/${cand.id}`}>{cand.title}</Link>
               </h2>
               <p className="muted" style={{ margin: 0 }}>
                 {cand.campusArea} &middot; {cand.color} &middot; {cand.category}
               </p>
 
-              <div className="stack" style={{ gap: '0.35rem', fontSize: '0.92rem' }}>
+              <div className="alert alert-info stack" style={{ gap: '0.4rem', padding: '12px' }}>
                 <div>
                   <strong>Why it may match:</strong> {match.reason}
                 </div>
                 <div>
-                  <strong>Differences to check:</strong> {match.differences}
+                  <strong>Differences to verify:</strong> {match.differences}
                 </div>
               </div>
 
               <div>
                 <Link to={`/items/${cand.id}`} className="btn btn-secondary">
-                  Inspect &amp; Verify
+                  Inspect &amp; Verify Ownership
                 </Link>
               </div>
             </article>
