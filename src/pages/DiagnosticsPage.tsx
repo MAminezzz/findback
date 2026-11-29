@@ -334,6 +334,11 @@ export function DiagnosticsPage() {
 
   return (
     <div className="stack" style={{ gap: '20px' }}>
+      <div className="alert alert-info">
+        <strong>Developer tools:</strong> This page is for judges and developers
+        only to inspect browser on-device AI readiness and Firebase setup.
+      </div>
+
       <header className="page-header">
         <div className="row">
           <span className="icon-medallion">

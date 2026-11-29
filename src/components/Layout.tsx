@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
-  Activity,
   ChevronDown,
   ClipboardList,
   FolderHeart,
-  GitCompare,
   LogIn,
   LogOut,
   MessageSquare,
@@ -25,18 +23,17 @@ interface LayoutProps {
 const navItems = [
   { to: '/', label: 'Home', end: true },
   { to: '/browse', label: 'Browse' },
-  { to: '/post', label: 'Post Item' },
-  { to: '/matches', label: 'Matches' },
+  { to: '/post', label: 'Post item' },
+  { to: '/my-posts', label: 'My posts' },
   { to: '/claims', label: 'Claims' },
   { to: '/chats', label: 'Chats' },
-  { to: '/diagnostics', label: 'AI Diagnostics' },
   { to: '/privacy', label: 'Privacy' },
 ];
 
 const mobileTabs = [
   { to: '/browse', label: 'Browse', icon: Search },
   { to: '/post', label: 'Post', icon: PlusCircle },
-  { to: '/matches', label: 'Matches', icon: GitCompare },
+  { to: '/my-posts', label: 'My posts', icon: FolderHeart },
   { to: '/claims', label: 'Claims', icon: ClipboardList },
   { to: '/chats', label: 'Chats', icon: MessageSquare },
 ];
@@ -91,7 +88,6 @@ export function Layout({ children }: LayoutProps) {
           <NavLink to="/" className="brand">
             <FindBackLogo size={32} />
             <span>FindBack</span>
-            <span className="brand-tag">Campus AI</span>
           </NavLink>
 
           <nav className="nav-links" aria-label="Main navigation">
@@ -151,7 +147,7 @@ export function Layout({ children }: LayoutProps) {
                       onClick={() => setMenuOpen(false)}
                     >
                       <FolderHeart size={16} aria-hidden="true" />
-                      My Posts
+                      My posts
                     </Link>
                     <Link
                       to="/claims"
@@ -170,15 +166,6 @@ export function Layout({ children }: LayoutProps) {
                     >
                       <MessageSquare size={16} aria-hidden="true" />
                       Chats
-                    </Link>
-                    <Link
-                      to="/diagnostics"
-                      role="menuitem"
-                      className="menu-item"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <Activity size={16} aria-hidden="true" />
-                      AI Diagnostics
                     </Link>
                     <Link
                       to="/privacy"
@@ -224,8 +211,7 @@ export function Layout({ children }: LayoutProps) {
             <ToastBanner tone="warn">
               <WifiOff size={18} aria-hidden="true" />
               <span>
-                You are offline. Firestore sync and cloud AI require a connection;
-                on-device Gemini Nano features work locally when cached.
+                You are offline. Reconnect to load new posts or send messages.
               </span>
             </ToastBanner>
           </div>
@@ -260,9 +246,9 @@ export function Layout({ children }: LayoutProps) {
 
       <footer className="footer">
         FindBack &middot; Campus Lost &amp; Found &middot;{' '}
-        <NavLink to="/my-posts">My Posts</NavLink> &middot;{' '}
-        <NavLink to="/diagnostics">AI Diagnostics</NavLink> &middot;{' '}
-        <NavLink to="/privacy">Privacy &amp; Safety</NavLink> &middot; Apache-2.0
+        <NavLink to="/browse">Browse</NavLink> &middot;{' '}
+        <NavLink to="/post">Post item</NavLink> &middot;{' '}
+        <NavLink to="/privacy">Privacy &amp; Safety</NavLink>
       </footer>
     </div>
   );

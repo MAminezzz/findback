@@ -18,7 +18,6 @@ import type { Item, ItemCategory } from '../types/models';
 
 interface ItemCardProps {
   item: Item;
-  isDemoPreview?: boolean;
 }
 
 function CategoryIcon({ category }: { category: ItemCategory }) {
@@ -40,7 +39,7 @@ function CategoryIcon({ category }: { category: ItemCategory }) {
   }
 }
 
-export function ItemCard({ item, isDemoPreview = false }: ItemCardProps) {
+export function ItemCard({ item }: ItemCardProps) {
   const isFound = item.type === 'found';
   return (
     <article
@@ -54,20 +53,15 @@ export function ItemCard({ item, isDemoPreview = false }: ItemCardProps) {
           ) : (
             <AlertCircle size={13} aria-hidden="true" />
           )}
-          {isFound ? 'FOUND ITEM' : 'LOST ITEM'}
+          {isFound ? 'Found' : 'Lost'}
         </span>
-        <div className="row" style={{ gap: '6px' }}>
-          {isDemoPreview && (
-            <span className="badge badge-warn">Demo Preview</span>
-          )}
-          <span
-            className={
-              item.status === 'returned' ? 'badge badge-muted' : 'badge badge-cloud'
-            }
-          >
-            {item.status === 'returned' ? 'Returned' : 'Active'}
-          </span>
-        </div>
+        <span
+          className={
+            item.status === 'returned' ? 'badge badge-muted' : 'badge badge-cloud'
+          }
+        >
+          {item.status === 'returned' ? 'Returned' : 'Active'}
+        </span>
       </div>
 
       {item.thumbnailDataUrl ? (
@@ -106,11 +100,7 @@ export function ItemCard({ item, isDemoPreview = false }: ItemCardProps) {
 
       <div className="stack" style={{ gap: '0.35rem' }}>
         <h3 style={{ margin: 0, fontSize: '1.1rem' }}>
-          {isDemoPreview ? (
-            item.title
-          ) : (
-            <Link to={`/items/${item.id}`}>{item.title}</Link>
-          )}
+          <Link to={`/items/${item.id}`}>{item.title}</Link>
         </h3>
         <p className="muted" style={{ margin: 0 }}>
           {item.description.length > 130
@@ -138,17 +128,10 @@ export function ItemCard({ item, isDemoPreview = false }: ItemCardProps) {
         <span className="muted" style={{ fontSize: '0.82rem' }}>
           Posted by {item.ownerName}
         </span>
-        {isDemoPreview ? (
-          <Link to="/post" className="btn btn-secondary">
-            Post Real Item
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        ) : (
-          <Link to={`/items/${item.id}`} className="btn btn-secondary">
-            View Details
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        )}
+        <Link to={`/items/${item.id}`} className="btn btn-secondary">
+          View details
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );

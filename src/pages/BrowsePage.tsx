@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { InferenceSource } from 'firebase/ai';
-import { Eye, RotateCcw, Search, Sparkles } from 'lucide-react';
+import { RotateCcw, Search, Sparkles } from 'lucide-react';
 import { listRecentItems } from '../lib/firestore';
-import { FICTIONAL_DEMO_ITEMS } from '../data/demoItems';
 import { formatAIError, parseNaturalLanguageSearch } from '../lib/aiTasks';
+import { toFriendlyError } from '../lib/errors';
 import {
   DEFAULT_SEARCH_FILTERS,
   filterItems,
@@ -37,7 +37,6 @@ const QUICK_AREAS = [
 
 export function BrowsePage() {
   const [items, setItems] = useState<Item[]>([]);
-  const [demoMode, setDemoMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -53,7 +52,6 @@ export function BrowsePage() {
   const [aiError, setAiError] = useState<string | null>(null);
 
   const loadItems = () => {
-    setDemoMode(false);
     setLoading(true);
     setLoadError(null);
     void listRecentItems(100)
@@ -63,9 +61,7 @@ export function BrowsePage() {
       })
       .catch((err) => {
         setLoadError(
-          err instanceof Error
-            ? err.message
-            : 'Could not load items from Firestore.',
+          toFriendlyError(err, 'Could not load items right now. Please try again.'),
         );
         setLoading(false);
       });
@@ -83,9 +79,7 @@ export function BrowsePage() {
       .catch((err) => {
         if (active) {
           setLoadError(
-            err instanceof Error
-              ? err.message
-              : 'Could not load items from Firestore.',
+            toFriendlyError(err, 'Could not load items right now. Please try again.'),
           );
           setLoading(false);
         }
@@ -95,10 +89,9 @@ export function BrowsePage() {
     };
   }, []);
 
-  const displayedSource = demoMode ? FICTIONAL_DEMO_ITEMS : items;
   const filteredItems = useMemo(
-    () => filterItems(displayedSource, filters),
-    [displayedSource, filters],
+    () => filterItems(items, filters),
+    [items, filters],
   );
 
   const handleAiSearch = async (e: FormEvent) => {
@@ -131,53 +124,23 @@ export function BrowsePage() {
 
   return (
     <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <header className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Browse &amp; Search Campus Items</h1>
+          <h1 style={{ margin: 0, fontSize: '1.5rem' }}>
+            Browse lost &amp; found items
+          </h1>
           <p className="muted" style={{ margin: 0 }}>
-            Filter by type, campus area, color, or describe what you lost in natural language.
+            Search in plain language or filter by type, category, color, area, and date.
           </p>
         </div>
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              if (demoMode) {
-                loadItems();
-              } else {
-                setDemoMode(true);
-                setLoadError(null);
-                setLoading(false);
-              }
-            }}
-          >
-            <Eye size={16} aria-hidden="true" />
-            {demoMode ? 'Show Live Firestore Items' : 'Preview Fictional Demo'}
-          </button>
-          <Link to="/post" className="btn">
-            Post Lost / Found Item
-          </Link>
-        </div>
-      </div>
-
-      {demoMode && (
-        <div className="alert alert-warn row" style={{ justifyContent: 'space-between' }}>
-          <span>
-            Showing <strong>fictional local demo items</strong> for UI preview.
-            These are not stored in Firestore.
-          </span>
-          <button type="button" className="btn btn-secondary" onClick={loadItems}>
-            Switch to Live Data
-          </button>
-        </div>
-      )}
+        <Link to="/post" className="btn">
+          Post an item
+        </Link>
+      </header>
 
       <form className="card stack" onSubmit={(e) => void handleAiSearch(e)}>
         <div className="field">
-          <label htmlFor="browse-nl-query">
-            Natural-Language or Keyword Search
-          </label>
+          <label htmlFor="browse-nl-query">Search</label>
           <div className="row">
             <input
               id="browse-nl-query"
@@ -199,7 +162,7 @@ export function BrowsePage() {
               disabled={aiLoading || !filters.queryText.trim()}
             >
               <Sparkles size={16} aria-hidden="true" />
-              {aiLoading ? 'Parsing...' : 'AI Search'}
+              {aiLoading ? 'Searching...' : 'Smart search'}
             </button>
             <button
               type="button"
@@ -224,7 +187,7 @@ export function BrowsePage() {
               className={filters.type === t ? 'chip active' : 'chip'}
               onClick={() => setFilters((prev) => ({ ...prev, type: t }))}
             >
-              {t === 'all' ? 'All Types' : t === 'lost' ? 'Lost Only' : 'Found Only'}
+              {t === 'all' ? 'All types' : t === 'lost' ? 'Lost' : 'Found'}
             </button>
           ))}
           {QUICK_AREAS.filter(Boolean).map((area) => (
@@ -250,10 +213,7 @@ export function BrowsePage() {
             checked={arabicConsent}
             onChange={(e) => setArabicConsent(e.target.checked)}
           />
-          <span>
-            Allow cloud AI (<code className="mono">ONLY_IN_CLOUD</code>) for
-            Arabic or Darija search queries
-          </span>
+          <span>Allow cloud help for Arabic or Darija searches</span>
         </label>
 
         {aiRan && (
@@ -261,7 +221,7 @@ export function BrowsePage() {
             <InferenceBadge source={aiSource} />
             {filters.keywords.length > 0 && (
               <span className="muted">
-                Extracted keywords: {filters.keywords.join(', ')}
+                Matched keywords: {filters.keywords.join(', ')}
               </span>
             )}
           </div>
@@ -343,22 +303,19 @@ export function BrowsePage() {
             />
           </div>
           <div className="field">
-            <label htmlFor="filter-area">Campus Area</label>
+            <label htmlFor="filter-area">Campus area</label>
             <input
               id="filter-area"
               className="input"
               placeholder="e.g. Library"
               value={filters.campusArea}
               onChange={(e) =>
-                setFilters((prev) => ({
-                  ...prev,
-                  campusArea: e.target.value,
-                }))
+                setFilters((prev) => ({ ...prev, campusArea: e.target.value }))
               }
             />
           </div>
           <div className="field">
-            <label htmlFor="filter-date-from">From Date</label>
+            <label htmlFor="filter-date-from">From date</label>
             <input
               id="filter-date-from"
               type="date"
@@ -372,27 +329,15 @@ export function BrowsePage() {
         </div>
       </form>
 
-      {loadError && !demoMode && (
-        <div className="alert alert-warn row" style={{ justifyContent: 'space-between' }}>
-          <span>
-            Live Firestore database is not ready yet ({loadError}). You can
-            preview the fictional campus feed right now or retry after enabling Firestore.
-          </span>
-          <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => {
-                setDemoMode(true);
-                setLoadError(null);
-              }}
-            >
-              Preview Demo Data
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={loadItems}>
-              Retry
-            </button>
-          </div>
+      {loadError && (
+        <div
+          className="alert alert-danger row"
+          style={{ justifyContent: 'space-between' }}
+        >
+          <span>{loadError}</span>
+          <button type="button" className="btn btn-secondary" onClick={loadItems}>
+            Try again
+          </button>
         </div>
       )}
 
@@ -407,30 +352,18 @@ export function BrowsePage() {
         <EmptyState
           icon={<Search size={22} aria-hidden="true" />}
           title="No matching items found"
-          description="Try widening your filters, preview fictional demo items, or post a lost/found report."
+          description="Try widening your filters or post a lost or found item so others on campus can find it."
           action={
-            <div className="row">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  setDemoMode(true);
-                  setFilters(DEFAULT_SEARCH_FILTERS);
-                }}
-              >
-                Preview Demo Items
-              </button>
-              <Link to="/post" className="btn">
-                Post Lost / Found Item
-              </Link>
-            </div>
+            <Link to="/post" className="btn">
+              Post an item
+            </Link>
           }
         />
       )}
 
       <div className="grid-2">
         {filteredItems.map((item) => (
-          <ItemCard key={item.id} item={item} isDemoPreview={demoMode} />
+          <ItemCard key={item.id} item={item} />
         ))}
       </div>
     </div>
