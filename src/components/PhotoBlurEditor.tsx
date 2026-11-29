@@ -352,7 +352,7 @@ export function PhotoBlurEditor({ onPhotoApproved }: PhotoBlurEditorProps) {
             />
           </div>
 
-          <label className="row" style={{ cursor: 'pointer' }}>
+          <label className="checkbox-row">
             <input
               type="checkbox"
               checked={manualReviewed}
