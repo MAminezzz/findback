@@ -81,6 +81,10 @@ Firebase & App Check initialization: `src/lib/firebase.ts`.
 | --- | --- |
 | ![Landing desktop](docs/screenshots/01-landing-1280.png) | ![Landing mobile](docs/screenshots/02-landing-mobile-360.png) |
 
+| Browse & Search Demo (`1280px`) | Browse Tablet (`768px`) |
+| --- | --- |
+| ![Browse desktop](docs/screenshots/03-browse-demo-1280.png) | ![Browse tablet](docs/screenshots/03-browse-tablet-768.png) |
+
 | AI Diagnostics (`1280px`) | Privacy & Safety (`1280px`) |
 | --- | --- |
 | ![AI Diagnostics](docs/screenshots/05-diagnostics-1280.png) | ![Privacy and Safety](docs/screenshots/06-privacy-1280.png) |
