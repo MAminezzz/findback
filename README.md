@@ -145,5 +145,5 @@ Firebase & App Check initialization: `src/lib/firebase.ts`.
 ## Hackathon Disclosure
 
 - **Built during submission period**: Created from scratch between November 28 and November 30, 2026 for `#BuildHybridAI`.
-- **Pre-existing code**: None; built using standard open-source npm packages (`react`, `firebase`, `lucide-react`, `@fontsource/plus-jakarta-sans`, `vite`, `vitest`, `eslint`, `typescript`).
+- **Pre-existing code**: None; only standard open-source npm packages (`react`, `firebase`, `lucide-react`, `@fontsource/plus-jakarta-sans`, `vite`, `vitest`, `eslint`, `typescript`).
 - **License**: [Apache-2.0](LICENSE).
